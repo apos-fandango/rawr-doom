@@ -12,19 +12,19 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:mergeDebugArtProfile
 > Task :app:mergeDebugNativeLibs
 > Task :app:desugarDebugFileDependencies
+> Task :app:stripDebugDebugSymbols
 > Task :app:buildKotlinToolingMetadata
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :app:generateDebugResValues
 > Task :app:checkDebugAarMetadata
+> Task :app:extractDebugNativeSymbolTables
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
-> Task :app:stripDebugDebugSymbols
+> Task :app:mergeDebugNativeDebugMetadata
 > Task :app:packageDebugResources
-> Task :app:extractDebugNativeSymbolTables
 > Task :app:mergeDebugResources
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
-> Task :app:mergeDebugNativeDebugMetadata
 > Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
@@ -36,11 +36,11 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
 > Task :app:processDebugManifestForPackage
-> Task :app:extractDebugVersionControlInfo
 > Task :app:compressDebugAssets
+> Task :app:extractDebugVersionControlInfo
 > Task :app:extractProguardFiles
-> Task :app:collectDebugDependencies
 > Task :app:processDebugResources
+> Task :app:collectDebugDependencies
 > Task :app:sdkDebugDependencyData
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
@@ -49,15 +49,15 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:mergeExtDexDebug
 
 > Task :app:compileDebugKotlin
-w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/GameActivity.kt:39:16 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/GameActivity.kt:40:16 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
 
 > Task :app:compileDebugJavaWithJavac NO-SOURCE
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
 > Task :app:generateDebugLintVitalReportModel
-> Task :app:processDebugJavaRes
 > Task :app:mergeDexDebug
 > Task :app:compileDebugArtProfile
+> Task :app:processDebugJavaRes
 > Task :app:mergeDebugJavaResource
 > Task :app:lintVitalAnalyzeDebug
 > Task :app:lintVitalReportDebug
@@ -65,9 +65,9 @@ w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798667519646.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798669891340.json
 
-BUILD SUCCESSFUL in 39s
+BUILD SUCCESSFUL in 47s
 51 actionable tasks: 51 executed
--rw-r--r-- 1 runner runner 4547007 Dec 30 21:52 rawr-doom.apk
-01987b2d3944b592bc9d5e4e1a3b4dbe2be135a6328625bd6e8431b7eedb45b8  rawr-doom.apk
+-rw-r--r-- 1 runner runner 4547011 Dec 30 22:32 rawr-doom.apk
+1dea0bc064d93cb06e4ed629f4bb9afa0834ec640e6de56be118b1dfb919e345  rawr-doom.apk
