@@ -1,1 +1,2 @@
-ls: /sdcard/Pictures/Rawr Doom/: No such file or directory
+total 100
+-rwxrwx--- 1 u0_a182 media_rw 95810 2026-12-30 20:24 RawrDoom_Lab_20261230_202405.png
