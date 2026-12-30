@@ -23,11 +23,12 @@ adb shell input tap $((W/14)) $((H*14/100)); sleep 1; shot 13_pause
 tap 300 540; shot 14_levels; tap 0 820; shot 15_hard; tap 0 330 4; shot 16_level1_again
 key 142 3; shot 17_won
 tap 0 600 5; shot 18_lab
-key 141; for i in 1 2 3; do key 168 0; done; shot 19_lab_camera
+camera() { adb shell input tap $((W*93/100)) $((H*14/100)); sleep 1; }
+key 141; camera; shot 19_lab_5x
 for n in 1 2 3 4 5 6; do
   adb shell input swipe $((W*93/100)) $((H*72/100)) $((W*93/100)) $((H*72/100)) 1500; sleep 1; shot "20_lab_photo$n"
   adb shell input swipe $((W/14)) $((H*72/100)) $((W/14)) $((H*50/100)) 1500
-  key 168 0
+  camera
 done
 adb shell input tap $((W/14)) $((H*385/1000)); sleep 1; shot 21_lab_map; key 4
 key 142 3; shot 22_lab_won; tap -300 750 3; shot 23_sheet; tap -300 915 1; shot 24_saved; sleep 3

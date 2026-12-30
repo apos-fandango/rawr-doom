@@ -26,7 +26,7 @@ android {
         keyPassword = "android"
     }
     buildTypes {
-        debug { isDebuggable = false }
+        debug { isDebuggable = project.hasProperty("emulator") }           // the automatic check has two test keys, see GameView.key
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.31.6" } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

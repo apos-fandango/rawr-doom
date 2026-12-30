@@ -251,14 +251,14 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
                 button(x - off, h * .54f, half, "Restart level") { again() }
                 button(x + off, h * .54f, half, "Levels") { menu = Menu.LEVELS }
                 button(x - off, h * .68f, half, "Photos (${state[13]})", act = if (state[13] > 0) ({ openSheet() }) else null)
-                button(x + off, h * .68f, half, Progress.DIFFICULTY[progress.difficulty]) { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
+                button(x + off, h * .68f, half, "Difficulty: ${Progress.DIFFICULTY[progress.difficulty]}") { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
                 button(x - off, h * .82f, half, if (sounds.on) "Sound on" else "Sound off") { sounds.on = !sounds.on; progress.sound = sounds.on }
                 button(x + off, h * .82f, half, "Leave") { quit() }
             }
             Menu.LEVELS -> {
                 label(c, "Where to?", x, h * .16f, h * .08f, sand)
-                for (i in 1..3) { val open = i <= progress.unlocked; button(x, h * (.18f + i * .15f), h * .5f, if (open) "$i  ${Progress.LEVELS[i - 1]}" else "$i  finish level ${i - 1} first", i == progress.unlocked, if (open) progress.stars(i) else -1, if (open) ({ go(i, false) }) else null) }
-                button(x, h * .82f, half, Progress.DIFFICULTY[progress.difficulty]) { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
+                for (i in 1..3) { val open = i <= progress.unlocked; button(x, h * (.18f + i * .15f), h * .5f, if (open) "$i  ${Progress.LEVELS[i - 1]}" else "$i  ${Progress.LEVELS[i - 1]}  (finish level ${i - 1} first)", i == progress.unlocked, if (open) progress.stars(i) else -1, if (open) ({ go(i, false) }) else null) }
+                button(x, h * .82f, half, "Difficulty: ${Progress.DIFFICULTY[progress.difficulty]}") { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
             }
             Menu.WON -> {
                 label(c, if (level < 3) "${Progress.LEVELS[level - 1]} is done!" else "You did it! All three levels!", x, h * .14f, h * .07f, sand)
@@ -273,7 +273,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
             Menu.DEAD -> {
                 label(c, "Battery empty", x, h * .2f, h * .085f, sand); label(c, "${state[0]} of $total caught", x, h * .31f, h * .04f)
                 button(x, h * .46f, half * 1.1f, "Try again", true) { again() }
-                button(x, h * .61f, half, Progress.DIFFICULTY[progress.difficulty]) { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
+                button(x, h * .61f, half, "Difficulty: ${Progress.DIFFICULTY[progress.difficulty]}") { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
                 button(x - off, h * .76f, half, "Levels") { menu = Menu.LEVELS }
                 button(x + off, h * .76f, half, "Leave") { quit() }
             }
