@@ -1,0 +1,2 @@
+total 96
+-rwxrwx--- 1 u0_a171 media_rw 91913 2026-12-30 21:39 RawrDoom_Lab_20261230_213951.png
