@@ -12,8 +12,8 @@ void rd_DrawCamera(void);
 void rd_Sound(int sfx, int volume, int sep);
 void rd_Fatal(const char *msg);
 // called by the app
-typedef struct { int caught, total, battery, film, camera, owned, state, seconds, locked, photos, x, y, angle; } rd_state_t; // state: 0 playing, 1 battery empty, 2 all caught
-enum { RD_SND_SHUTTER=1, RD_SND_PHONE, RD_SND_WIDE, RD_SND_BURST, RD_SND_RAWR1, RD_SND_RAWR2, RD_SND_RAWR3, RD_SND_TRIKE1, RD_SND_TRIKE2, RD_SND_CAUGHT, RD_SND_BUMP, RD_SND_PICKUP, RD_SND_EMPTY, RD_SND_WON, RD_SND_LOCK };
+typedef struct { int caught, total, battery, film, camera, owned, state, seconds, locked, photos, x, y, angle; } rd_state_t; // state: 0 playing, 1 battery empty, 2 reached the boat
+enum { RD_SND_SHUTTER=1, RD_SND_PHONE, RD_SND_WIDE, RD_SND_BURST, RD_SND_RAWR1, RD_SND_RAWR2, RD_SND_RAWR3, RD_SND_TRIKE1, RD_SND_TRIKE2, RD_SND_CAUGHT, RD_SND_BUMP, RD_SND_PICKUP, RD_SND_EMPTY, RD_SND_WON, RD_SND_LOCK, RD_SND_GATE };
 void rd_Start(const char *wad);
 void rd_Input(float forward, float side, float turn_degrees, int focus, int fire_held);
 void rd_Shoot(void);                 // one photo

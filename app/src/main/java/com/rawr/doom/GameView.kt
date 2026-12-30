@@ -151,15 +151,15 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
             p.color = if (shutterDown) Color.rgb(190, 186, 178) else light; c.drawCircle(shutterX, shutterY, shutterR * (if (shutterDown) .7f else .78f), p)
         }
         val age = SystemClock.uptimeMillis() - firstPlay
-        if (age < 9000 && !paused && phase == 0) {
-            val a = (255 * min(1f, (9000 - age) / 1500f)).toInt()
+        if (age < 12000 && !paused && phase == 0) {
+            val a = (255 * min(1f, (12000 - age) / 1500f)).toInt()
             label(c, "MOVE", stickX, stickY + stickR * 1.25f, small, light, a)
             label(c, "PAUSE", stickX, topY + smallR * 1.5f, small * .8f, light, a)
             if (!grip) { label(c, "SHUTTER", shutterX, shutterY + shutterR * 1.25f, small, light, a); label(c, "CAMERA", shutterX, topY + smallR * 1.5f, small * .8f, light, a) }
             p.color = Color.argb(a * 120 / 255, 0, 0, 0); val cy = picture.top + picture.height() * .2f
-            c.drawRoundRect(picture.centerX() - h * .56f, cy - h * .075f, picture.centerX() + h * .56f, cy + h * .075f, h * .03f, h * .03f, p)
+            c.drawRoundRect(picture.centerX() - h * .62f, cy - h * .075f, picture.centerX() + h * .62f, cy + h * .075f, h * .03f, h * .03f, p)
             label(c, "Drag here to turn", picture.centerX(), cy - h * .028f, h * .038f, light, a)
-            label(c, if (grip) "Half press: focus. Full press: photo" else "Hold the shutter to focus, let go for the photo", picture.centerX(), cy + h * .03f, h * .032f, Color.rgb(255, 214, 150), a)
+            label(c, if (grip) "Half press until it beeps, then full press. No frame = too far" else "Hold to focus, let go when it beeps. No frame around it = too far", picture.centerX(), cy + h * .03f, h * .032f, Color.rgb(255, 214, 150), a)
         }
         if (picker) for ((i, slot) in ORDER.withIndex()) {
             val y = pickY(i); val has = owned shr slot and 1 == 1
@@ -168,7 +168,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
         }
         val total = state[1]
         when {
-            phase == 2 -> panel(c, "All $total caught!", "${state[7] / 60}:${"%02d".format(state[7] % 60)}  ·  ${state[9]} photos", "Play again")
+            phase == 2 -> panel(c, if (state[0] >= total) "All $total caught!" else "You reached the boat!", "${state[0]} of $total caught  ·  ${state[7] / 60}:${"%02d".format(state[7] % 60)}  ·  ${state[9]} photos", "Play again")
             phase == 1 -> panel(c, "Battery empty", "${state[0]} of $total caught", "Try again")
             paused -> panel(c, "Paused", "${state[0]} of $total caught", "Continue")
         }

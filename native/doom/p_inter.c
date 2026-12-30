@@ -48,7 +48,7 @@
 // a weapon is found with two clip loads,
 // a big item has five clip loads
 int	maxammo[NUMAMMO] = {99, 50, 300, 50};
-int	clipammo[NUMAMMO] = {8, 4, 20, 1};
+int	clipammo[NUMAMMO] = {4, 4, 20, 1};
 
 
 //

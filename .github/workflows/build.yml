@@ -22,8 +22,8 @@ jobs:
       - name: Play the level
         run: |
           sh native/build_test.sh /tmp/test_play
-          cd /tmp && GOD=1 ./test_play "$GITHUB_WORKSPACE/app/src/main/assets/rawr.wad" | grep '^t=\|^end' | tee play.txt
-          grep -q '^end: caught 12/12' play.txt
+          cd /tmp && HELP=1 ./test_play "$GITHUB_WORKSPACE/app/src/main/assets/rawr.wad" "$GITHUB_WORKSPACE/native/test_level.txt" | grep '^t=\|^end' | tee play.txt
+          grep -q '^end: caught 24/24.*state 2' play.txt
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

@@ -26,16 +26,41 @@ save('shutter',mix(.42,(0,n1(click(.05,3200,.006))),(.045,n1(click(.07,1500,.012
 save('phone',mix(.16,(0,n1(click(.03,4200,.004))*.7),(.05,n1(click(.04,2400,.007)))),.6)
 save('wide',mix(.45,(0,n1(click(.09,900,.018))),(.07,n1(click(.09,520,.022))),(.2,wind(.22))))
 save('burst',mix(.09,(0,n1(click(.03,3000,.005))),(.035,n1(click(.04,1700,.008))*.8)),.65)
-def rawr(dur,f0,f1,f2,size=1.0,growl=.45):
-    t=t_(dur); u=t/dur; f=np.interp(u,[0,.18,.55,1],[f0*.9,f1,f1*.96,f2])*(1+.012*np.sin(2*np.pi*6*t)); ph=2*np.pi*np.cumsum(f)/SR
-    src=sum(np.sin(k*ph)/k**.9 for k in range(1,18))*(1-growl+growl*np.abs(np.sin(np.pi*27*t)))+rng.standard_normal(len(t))*.12
-    F1=np.interp(u,[0,.2,.5,.8,1],[380,880,820,460,380])*size; F2=np.interp(u,[0,.2,.5,.8,1],[1150,1500,1200,780,1200])*size
-    y=reson(src,F1,110)+.8*reson(src,F2,140)+.3*reson(src,2700*size,250); return n1(y)*np.interp(u,[0,.06,.6,1],[0,1,.85,0])
-save('rawr1',rawr(.62,300,470,250,1.25)); save('rawr2',rawr(.42,360,560,330,1.35,.3)); save('rawr3',rawr(.8,260,430,190,1.2,.6))
-save('trike1',rawr(.75,150,235,120,.95,.5)); save('trike2',rawr(.45,180,280,170,1.0,.35))
+def interp(u,k): return np.interp(u,[a for a,_ in k],[b for _,b in k])
+def voice(dur,pitch,mouth,env,size=1.3,rough=.35,breath=.10,drive=1.6,room=.22,seed=1):
+    """An animal voice: a throat (pulses, every other one weaker = growl) through a moving mouth (four resonances), plus breath and a little room."""
+    r=np.random.default_rng(seed); n=int(SR*dur); u=np.arange(n)/n
+    wob=np.interp(np.arange(n),np.arange(0,n+400,400),np.cumsum(r.standard_normal(n//400+2))*.004); wob-=np.linspace(wob[0],wob[-1],n)
+    ph=np.cumsum(interp(u,pitch)*(1+wob+.014*np.sin(2*np.pi*5.5*np.arange(n)/SR)))/SR; k=ph.astype(int); x=ph-k
+    amp=(1-rough*(k%2))*(1+.10*r.standard_normal(k.max()+2)[k]); op=.62; pulse=np.where(x<op*.7,.5*(1-np.cos(np.pi*x/(op*.7))),np.where(x<op,np.cos(np.pi/2*(x-op*.7)/(op*.3)),0))
+    src=np.diff(pulse*amp,prepend=0)*SR/220+breath*r.standard_normal(n)*(.35+pulse)
+    y=src
+    for f in range(3): y=reson(y,interp(u,[(a,m[f]) for a,m in mouth])*size,(90,120,190)[f]*size)*(6,3.4,2.2)[f]+(0,.10,.25)[f]*y
+    y=y+.25*reson(src,3600*size,400); y=n1(y); y=n1(y-.80*np.pad(y,(1,0))[:-1]); y=np.tanh(y*drive*1.2); y=lp(y,7500)*interp(u,env)   # brighter, for a phone speaker
+    ir=r.standard_normal(int(SR*.22))*np.exp(-np.arange(int(SR*.22))/(SR*.05)); wet=np.convolve(y,ir)[:n+int(SR*.15)]; y=np.pad(y,(0,len(wet)-n)); return n1(y+room*n1(wet)*np.abs(y).max())
+# mouth shapes: r, aw, w, r (resonances in Hz for a grown-up; size makes the animal smaller)
+R_,A_,W_=(330,1080,1600),(720,1080,2450),(340,680,2200)
+RAWR=[(0,R_),(.14,R_),(.34,A_),(.58,A_),(.78,W_),(.90,R_),(1,R_)]; EN=[(0,0),(.06,.55),(.30,1),(.62,.9),(.86,.45),(1,0)]
+CAND={1:voice(.72,[(0,250),(.3,430),(.6,400),(1,230)],RAWR,EN,1.32,.30),
+ 2:voice(.60,[(0,170),(.25,210),(.45,480),(.7,520),(1,330)],RAWR,EN,1.42,.45,.12),
+ 3:voice(.95,[(0,190),(.3,320),(.6,290),(1,140)],RAWR,EN,1.18,.62,.16,2.2),
+ 4:voice(1.25,[(0,95),(.3,165),(.6,150),(1,75)],RAWR,EN,.92,.55,.18,2.4,.32)}
+save('rawr1',CAND[1],.85); save('rawr2',CAND[2],.8); save('rawr3',CAND[3],.9)
+MOO=[(0,(300,850,2100)),(.3,(560,1000,2300)),(.7,(480,900,2200)),(1,(300,800,2100))]
+save('trike1',voice(1.05,[(0,120),(.25,185),(.7,170),(1,105)],MOO,EN,1.0,.5,.12,2.0,.28,3),.9); save('trike2',voice(.55,[(0,150),(.4,235),(1,160)],MOO,EN,1.08,.4,.12,1.8,.2,4),.8)
 def tone(f,d,dec=.12,h=.3): t=t_(d); return (np.sin(2*np.pi*f*t)+h*np.sin(4*np.pi*f*t))*np.exp(-t/dec)*np.minimum(1,t/.004)
 save('caught',mix(.7,*[(i*.07,tone(f,.4,.14)) for i,f in enumerate((784,988,1175,1568))]),.6)
 save('pickup',mix(.3,(0,tone(660,.12,.06)),(.08,tone(990,.2,.08))),.55); save('empty',mix(.12,(0,n1(click(.05,1200,.006)))),.5)
 t=t_(.3); save('bump',lp(np.sin(2*np.pi*np.cumsum(np.interp(t,[0,.05,.3],[190,90,150]))/SR)*np.exp(-t/.09)+rng.standard_normal(len(t))*.25*np.exp(-t/.02),900),.8)
 save('won',mix(1.6,*[(i*.14,tone(f,.9,.3)) for i,f in enumerate((523,659,784,1047))],(.62,tone(1319,.9,.35)),(.62,tone(1568,.9,.35)*.7)),.65)
+g=t_(1.4); grind=lp(rng.standard_normal(len(g)),420)*(.6+.4*np.abs(np.sin(2*np.pi*5*g)))*np.interp(g,[0,.1,1.2,1.4],[0,1,1,0]); save('gate',mix(1.6,(0,n1(grind)),(1.25,n1(click(.2,110,.05))*1.0)),.8)
 save('lock',mix(.2,(0,tone(2093,.05,.05,.1)),(.09,tone(2093,.07,.05,.1))),.35)
+
+if len(sys.argv)>2:                                             # a listening file: 1 to 4 beeps, then that voice twice
+    parts=[]; at=0
+    for k,v in CAND.items():
+        for b_ in range(k): parts.append((at,tone(1200,.09,.05,.1)*.35)); at+=.16
+        at+=.35
+        for _ in range(2): parts.append((at,v)); at+=len(v)/SR+.35
+        at+=.6
+    O=os.path.dirname(sys.argv[2]) or '.'; save(os.path.basename(sys.argv[2])[:-4],mix(at,*parts),.85)

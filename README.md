@@ -9,7 +9,8 @@ Early test version: one level (the jungle), two species (Rex and Trike), four ca
 ## Playing
 - The app opens on your camera. Two seconds later a dinosaur walks in; take his picture to start. The preview is only shown, nothing is saved or sent (the app has no internet permission).
 - **Left thumb:** move. **Right thumb:** drag to turn.
-- **Shutter:** hold to focus, let go for the photo. A focused photo counts double. With the burst camera, holding keeps shooting. The volume keys do the same.
+- **Goal:** find the wide lens, get through both gates and reach the boat. The last gate opens after 18 of the 24 dinosaurs.
+- **Shutter:** hold to focus (it beeps when sharp; the further away, the longer it takes), let go for the photo. A focused photo counts double. No frame around a dinosaur means it is too far away. With the burst camera, holding keeps shooting. The volume keys do the same.
 - **Xiaomi 14 Ultra Photography Kit:** half press = focus, full press = photo, zoom lever = change camera.
 
 ## How it is made

@@ -11,7 +11,7 @@ class Sounds(context: Context) {
     ).build()
     private val ids = intArrayOf(
         R.raw.shutter, R.raw.phone, R.raw.wide, R.raw.burst, R.raw.rawr1, R.raw.rawr2, R.raw.rawr3, R.raw.trike1, R.raw.trike2,
-        R.raw.caught, R.raw.bump, R.raw.pickup, R.raw.empty, R.raw.won, R.raw.lock
+        R.raw.caught, R.raw.bump, R.raw.pickup, R.raw.empty, R.raw.won, R.raw.lock, R.raw.gate
     ).map { pool.load(context, it, 1) }
 
     fun play(id: Int, volume: Float = 1f, pan: Float = 0f) {

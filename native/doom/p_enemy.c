@@ -27,7 +27,7 @@
 #include "doomdef.h"
 #include "p_local.h"
 #include "../rawr/rd_game.h"
-int rd_Shy(mobj_t *actor);
+int rd_Shy(mobj_t *actor); int rd_Notices(mobj_t *actor, mobj_t *player); int rd_GivesUp(mobj_t *actor);
 
 #include "s_sound.h"
 
@@ -516,6 +516,7 @@ P_LookForPlayers
 	if (player->health <= 0)
 	    continue;		// dead
 
+	/* RAWR */ if (!rd_Notices(actor, player->mo)) continue;
 	if (!P_CheckSight (actor, player->mo))
 	    continue;		// out of sight
 			
@@ -660,6 +661,7 @@ void A_Chase (mobj_t*	actor)
 {
     int		delta;
 
+    /* RAWR */ if (rd_GivesUp(actor)) return;
     if (actor->reactiontime)
 	actor->reactiontime--;
 				
