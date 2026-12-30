@@ -39,3 +39,13 @@ sub('p_tick.c','    if (paused)\n	return;','    if (paused || rd_MapOpen())   '+
 sub('p_tick.c','#include "p_local.h"','#include "p_local.h"\n#include "../rawr/rd_game.h"')
 sub('r_bsp.c','    sub = &subsectors[num];','    '+M+'rd_SawPlace(num);\n    sub = &subsectors[num];')
 sub('r_bsp.c','#include "r_local.h"','#include "r_local.h"\n#include "../rawr/rd_game.h"')
+# --- fourth version: three levels, zoom, more cameras
+sub('d_main.c','    D_IdentifyVersion();\n    InitGameVersion();' if '    D_IdentifyVersion();\n    InitGameVersion();' in open(D+'/d_main.c',encoding='latin-1').read() else '    D_IdentifyVersion();','    D_IdentifyVersion(); gamemode = registered;   '+M+'// all cameras allowed\n'+('    InitGameVersion();' if '    D_IdentifyVersion();\n    InitGameVersion();' in open(D+'/d_main.c',encoding='latin-1').read() else ''))
+sub('r_main.c','			    finetangent[FINEANGLES/4+FIELDOFVIEW/2] );','			    finetangent[FINEANGLES/4+FIELDOFVIEW/2] );\n    { extern fixed_t rd_zoomfix; focallength = FixedMul(focallength, rd_zoomfix); }   '+M+'// telephoto')
+sub('r_plane.c','basexscale = FixedDiv (finecosine[angle],centerxfrac);','basexscale = FixedDiv (finecosine[angle],projection);   '+M)
+sub('r_plane.c','baseyscale = -FixedDiv (finesine[angle],centerxfrac);','baseyscale = -FixedDiv (finesine[angle],projection);')
+sub('r_plane.c','dc_iscale = pspriteiscale>>detailshift;','{ extern fixed_t rd_zoomfix; dc_iscale = FixedDiv(pspriteiscale>>detailshift, rd_zoomfix); }   '+M)
+sub('p_inter.c','{99, 50, 300, 50}','{99, 50, 6, 12}'); sub('p_inter.c','{4, 4, 20, 1}','{4, 4, 1, 2}')
+s=open(D+'/deh_misc.h',encoding='latin-1').read(); s,n=re.subn(r'#define DEH_DEFAULT_BFG_CELLS_PER_SHOT\s+40','#define DEH_DEFAULT_BFG_CELLS_PER_SHOT 1',s); assert n==1; open(D+'/deh_misc.h','w',encoding='latin-1').write(s)
+for a,b in {'GOTROCKET':'Flash bulbs!','GOTCELL':'A sheet of film!','GOTPLASMA':'A telephoto lens! Hold to zoom.','GOTLAUNCHER':'A flash gun! Catches everyone around you.','GOTBFG9000':'A view camera! Slow, but it sees everything.'}.items():
+    p=D+'/d_englsh.h'; s=open(p,encoding='latin-1').read(); s,n=re.subn(r'#define %s\s+".*"'%a,'#define %s\t"%s"'%(a,b),s); assert n==1,a; open(p,'w',encoding='latin-1').write(s)

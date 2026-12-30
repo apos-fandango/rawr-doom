@@ -17,14 +17,20 @@ object Engine {
     external fun selectCamera(slot: Int)
     /** 1 opens the map, 0 closes it, -1 switches. */
     external fun map(open: Int)
+    /** For the automatic test: 1 = all cameras, 2 = level finished. */
+    external fun test(what: Int)
     external fun restart()
+    /** Level 1 to 3; keep = take cameras and film along from the level just finished. */
+    external fun startLevel(level: Int, keep: Boolean)
+    external fun setDifficulty(d: Int)
     external fun step(): Int
     external fun draw(bitmap: Bitmap)
     external fun state(out: IntArray)
+    external fun picture(n: Int, bitmap: Bitmap): Boolean
     external fun sound(): Int
 
     fun ensureStarted(context: Context) {
-        if (started) { restart(); return }
+        if (started) { startLevel(1, false); return }
         val wad = File(context.filesDir, "rawr.wad")
         context.assets.open("rawr.wad").use { i -> wad.outputStream().use { i.copyTo(it) } }
         start(wad.path, context.filesDir.path)

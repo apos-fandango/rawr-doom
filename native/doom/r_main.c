@@ -552,6 +552,7 @@ void R_InitTextureMapping (void)
     //  so FIELDOFVIEW angles covers SCREENWIDTH.
     focallength = FixedDiv (centerxfrac,
 			    finetangent[FINEANGLES/4+FIELDOFVIEW/2] );
+    { extern fixed_t rd_zoomfix; focallength = FixedMul(focallength, rd_zoomfix); }   /* RAWR */ // telephoto
 	
     for (i=0 ; i<FINEANGLES/2 ; i++)
     {

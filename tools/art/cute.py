@@ -121,10 +121,12 @@ def pterop(p,N,r,st):
     r[(r==SK)&(p[:,0]>19.5)]=BE
     face(p,r,(16.4,8.4,44.6-z),2.6)
 MOD={'rex':(rex,rexp),'trike':(trike,trikep),'long':(longn,longp),'ptero':(ptero,pterop)}
-def render(kind,col,ang,W=84,H=78,ss=3,elev=6,**st):
+def render(kind,col,ang,W=84,H=78,ss=3,elev=6,zoom=1.0,**st):
+    if zoom!=1: W,H=int(round(84*zoom/2))*2,int(round(78*zoom))
     scene,paint=MOD[kind];R=table(col);a=np.radians(ang);e=np.radians(elev)
     fwd=-V(np.cos(a)*np.cos(e),np.sin(a)*np.cos(e),np.sin(e));right=V(-np.sin(a),np.cos(a),0);w,h=W*ss,H*ss
     X,Y=np.meshgrid((np.arange(w)+.5)/ss-W/2,H-4-(np.arange(h)+.5)/ss)
+    X,Y=X/zoom,Y/zoom
     o=(X[...,None]*right+Y[...,None]*V(0,0,1)-fwd*90).reshape(-1,3).astype(F);n=len(o);t=np.zeros(n,F);live=np.arange(n);hit=np.zeros(n,bool)
     f=lambda p:np.minimum.reduce([d for _,d in scene(p,**st)])
     t+=40

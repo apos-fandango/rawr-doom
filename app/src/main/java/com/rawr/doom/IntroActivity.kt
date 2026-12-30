@@ -46,7 +46,7 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sounds = Sounds(this)
+        sounds = Sounds(this, Progress(this).sound)
         texture = TextureView(this).also { it.surfaceTextureListener = this }
         scene = Scene(this)
         setContentView(FrameLayout(this).apply { setBackgroundColor(Color.BLACK); addView(texture); addView(scene) })
@@ -114,8 +114,16 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
         @Volatile var live = false
         var note: String? = null
         private fun pic(id: Int) = BitmapFactory.decodeResource(resources, id, BitmapFactory.Options().apply { inScaled = false })
-        private val walk = intArrayOf(R.drawable.dino_walk0, R.drawable.dino_walk1, R.drawable.dino_walk2, R.drawable.dino_walk3).map(::pic)
-        private val turn = pic(R.drawable.dino_turn); private val front = pic(R.drawable.dino_front); private val roar = listOf(pic(R.drawable.dino_roar0), pic(R.drawable.dino_roar1))
+        private inner class Guest(a: Int, b: Int, d: Int, e: Int, t: Int, f: Int, r0: Int, r1: Int, val voice: Int) { val walk = listOf(a, b, d, e).map { pic(it) }; val turn = pic(t); val front = pic(f); val roar = listOf(pic(r0), pic(r1)) }
+        // a different visitor every time
+        private fun visitor(n: Int) = when (n) {
+            1 -> Guest(R.drawable.trike_walk0, R.drawable.trike_walk1, R.drawable.trike_walk2, R.drawable.trike_walk3, R.drawable.trike_turn, R.drawable.trike_front, R.drawable.trike_roar0, R.drawable.trike_roar1, Sounds.TRIKE)
+            2 -> Guest(R.drawable.long_walk0, R.drawable.long_walk1, R.drawable.long_walk2, R.drawable.long_walk3, R.drawable.long_turn, R.drawable.long_front, R.drawable.long_roar0, R.drawable.long_roar1, Sounds.LONG)
+            3 -> Guest(R.drawable.ptero_walk0, R.drawable.ptero_walk1, R.drawable.ptero_walk2, R.drawable.ptero_walk3, R.drawable.ptero_turn, R.drawable.ptero_front, R.drawable.ptero_roar0, R.drawable.ptero_roar1, Sounds.PTERO)
+            else -> Guest(R.drawable.rex_walk0, R.drawable.rex_walk1, R.drawable.rex_walk2, R.drawable.rex_walk3, R.drawable.rex_turn, R.drawable.rex_front, R.drawable.rex_roar0, R.drawable.rex_roar1, Sounds.RAWR)
+        }
+        private var turnNo = if (Progress(context).unlocked > 1) (System.currentTimeMillis() / 1000 % 4).toInt() else 0
+        private var guest = visitor(turnNo)
         private val backdrop = pic(R.drawable.backdrop)
         private val pixels = Paint().apply { isFilterBitmap = false }
         private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -126,7 +134,7 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
         private var frozen: Bitmap? = null; private var launched = false
         private var sx = 0f; private var sy = 0f; private var sr = 0f
 
-        fun restart() { start = SystemClock.uptimeMillis(); shot = 0; roared = false; locked = false; gone = false; frozen = null; launched = false; invalidate() }
+        fun restart() { guest = visitor(turnNo++ % 4); start = SystemClock.uptimeMillis(); shot = 0; roared = false; locked = false; gone = false; frozen = null; launched = false; invalidate() }
 
         override fun onLayout(changed: Boolean, l: Int, t: Int, rr: Int, b: Int) {
             val w = width.toFloat(); val h = height.toFloat(); val vh = minOf(w * 4 / 3, h * .72f); val vw = vh * 3 / 4; val top = (h * .09f).coerceAtMost((h - vh) / 2)
@@ -166,25 +174,25 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
             c.save(); c.clipRect(view)
             if (shot == 0L) when {
                 t < WALK_FROM || gone -> {}
-                t < WALK_TO -> dino(c, walk[((t - WALK_FROM) / 130 % 4).toInt()], cx + w * .82f * (1 - (t - WALK_FROM) / (WALK_TO - WALK_FROM).toFloat()))
-                t < WALK_TO + 300 -> dino(c, turn, cx)
-                t < WALK_TO + 900 -> dino(c, front, cx)
-                t < WALK_TO + 2000 -> { if (!roared) { roared = true; sounds.play(Sounds.RAWR) }; dino(c, roar[((t - WALK_TO) / 260 % 2).toInt()], cx); pill(c, "RAWR!", view.top + w * .1f, w * .055f) }
+                t < WALK_TO -> dino(c, guest.walk[((t - WALK_FROM) / 130 % 4).toInt()], cx + w * .82f * (1 - (t - WALK_FROM) / (WALK_TO - WALK_FROM).toFloat()))
+                t < WALK_TO + 300 -> dino(c, guest.turn, cx)
+                t < WALK_TO + 900 -> dino(c, guest.front, cx)
+                t < WALK_TO + 2000 -> { if (!roared) { roared = true; sounds.play(guest.voice) }; dino(c, guest.roar[((t - WALK_TO) / 260 % 2).toInt()], cx); pill(c, "RAWR!", view.top + w * .1f, w * .055f) }
                 t < LEAVES -> {
-                    dino(c, front, cx); val green = t > WALK_TO + 2500
+                    dino(c, guest.front, cx); val green = t > WALK_TO + 2500
                     if (green && !locked) { locked = true; sounds.play(Sounds.LOCK) }
                     p.style = Paint.Style.STROKE; p.strokeWidth = w * .008f; p.color = if (green) Color.rgb(110, 236, 120) else Color.WHITE
                     val g = view.top + view.height() * .88f; val x0 = cx - w * .24f; val x1 = cx + w * .24f; val y0 = g - w * .62f; val a = w * .07f
                     for ((x, d) in listOf(x0 to 1f, x1 to -1f)) for ((y, e) in listOf(y0 to 1f, g to -1f)) { c.drawLine(x, y, x + a * d, y, p); c.drawLine(x, y, x, y + a * e, p) }
                     p.style = Paint.Style.FILL; pill(c, "Take his picture!", view.top + w * .1f, w * .05f)
                 }
-                t < LEAVES + 1700 -> { val x = cx - w * .82f * (t - LEAVES) / 1700f; dino(c, walk[((t - LEAVES) / 130 % 4).toInt()], x) }
+                t < LEAVES + 1700 -> { val x = cx - w * .82f * (t - LEAVES) / 1700f; dino(c, guest.walk[((t - LEAVES) / 130 % 4).toInt()], x) }
                 else -> gone = true
             } else {
                 val s = now - shot; val f = frozen
                 if (f != null) {
                     val block = when { s < 450 -> 1; s < 600 -> 6; s < 750 -> 12; s < 900 -> 22; else -> 36 }
-                    if (block == 1) { c.drawBitmap(f, null, view, smooth); dino(c, roar[0], cx, .55f) } else c.drawBitmap(Bitmap.createScaledBitmap(f, 330 / block, 440 / block, true), null, view, pixels)
+                    if (block == 1) { c.drawBitmap(f, null, view, smooth); dino(c, guest.roar[0], cx, .55f) } else c.drawBitmap(Bitmap.createScaledBitmap(f, 330 / block, 440 / block, true), null, view, pixels)
                 }
                 if (s < 420) { p.color = Color.argb((225 * (1 - s / 420f)).toInt(), 255, 255, 252); c.drawRect(view, p) }
                 if (s > 750) pill(c, "Turn your phone sideways", view.centerY(), w * .045f)

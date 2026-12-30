@@ -18,12 +18,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      # The level is played through by a scripted player before anything is built.
-      - name: Play the level
+      # All levels are played through by a scripted player before anything is built.
+      - name: Play the levels
         run: |
           sh native/build_test.sh /tmp/test_play
-          cd /tmp && HELP=1 ./test_play "$GITHUB_WORKSPACE/app/src/main/assets/rawr.wad" "$GITHUB_WORKSPACE/native/test_level.txt" | grep '^t=\|^end' | tee play.txt
-          grep -q '^end: caught 24/24.*state 2' play.txt
+          cd /tmp
+          for N in 1:24 2:29 3:35; do
+            L=${N%:*}; D=${N#*:}
+            HELP=1 LEVEL=$L ./test_play "$GITHUB_WORKSPACE/app/src/main/assets/rawr.wad" "$GITHUB_WORKSPACE/native/test_level$L.txt" | grep '^end' | tee play.txt
+            grep -q "^end: caught $D/$D.*state 2" play.txt
+          done
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

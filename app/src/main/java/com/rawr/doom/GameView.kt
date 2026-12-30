@@ -2,6 +2,7 @@ package com.rawr.doom
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -10,15 +11,21 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.widget.Toast
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * The game screen: the 320x200 picture in the middle, the controls in the black bars beside it.
@@ -26,11 +33,17 @@ import kotlin.math.min
  */
 @SuppressLint("ViewConstructor")
 class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(context), SurfaceHolder.Callback {
-    private val sounds = Sounds(context)
+    private val progress = Progress(context)
+    private val sounds = Sounds(context, progress.sound)
+    private val vibrator = @Suppress("DEPRECATION") (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
     private val density = resources.displayMetrics.density
     private var thread: Thread? = null
     @Volatile private var running = false
-    @Volatile private var paused = false
+
+    private enum class Menu { NONE, PAUSE, LEVELS, SHEET, WON, DEAD }
+    /** With PAUSE, LEVELS and SHEET the game stands still. */
+    @Volatile private var menu = if (progress.unlocked > 1) Menu.LEVELS else Menu.NONE
+    private val still get() = menu == Menu.PAUSE || menu == Menu.LEVELS || menu == Menu.SHEET
 
     // ------------------------------------------------------------ layout, in pixels
     private var w = 0f; private var h = 0f; private var bar = 0f
@@ -44,17 +57,19 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     @Volatile private var touchFocus = false; @Volatile private var touchHold = false
     @Volatile private var keyFocus = false; @Volatile private var keyHold = false; @Volatile private var halfPress = false
     private val commands = ConcurrentLinkedQueue<() -> Unit>()
-    private val state = IntArray(11)
-    @Volatile private var camera = 1; @Volatile private var owned = 3; @Volatile private var phase = 0
-    @Volatile private var mapOpen = false
-    @Volatile private var grip = false; @Volatile private var picker = false
+    private val state = IntArray(15)
+    @Volatile private var camera = 2; @Volatile private var owned = 5; @Volatile private var phase = 0; @Volatile private var level = 1
+    @Volatile private var mapOpen = false; @Volatile private var grip = false; @Volatile private var picker = false
+    @Volatile private var fresh = 0L                            // a level was just started: its old result no longer counts
+    @Volatile private var sheet: Bitmap? = null
+    private var stars = 0; private var battery = 100
 
-    private enum class Role { STICK, TURN, SHUTTER, PAUSE, CAMERA, MAP, CLOSE_MAP, MENU }
+    private enum class Role { STICK, TURN, SHUTTER, PAUSE, CAMERA, MAP, CLOSE_MAP, PICK, MENU }
     private class Finger(val role: Role, var x: Float, var y: Float, val downX: Float, val downY: Float, val time: Long)
-    private val fingers = java.util.concurrent.ConcurrentHashMap<Int, Finger>()
+    private val fingers = ConcurrentHashMap<Int, Finger>()
     @Volatile private var baseX = 0f; @Volatile private var baseY = 0f; @Volatile private var knobX = 0f; @Volatile private var knobY = 0f
     @Volatile private var shutterDown = false
-    @Volatile private var firstPlay = SystemClock.uptimeMillis()
+    @Volatile private var hintFrom = SystemClock.uptimeMillis()
 
     init { holder.addCallback(this); isFocusable = true; isFocusableInTouchMode = true; requestFocus() }
 
@@ -78,16 +93,28 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         running = false
         thread?.join(2000); thread = null
-        letGo()
+        sounds.ambience(0); letGo()
     }
 
-    fun pause() { if (phase == 0) paused = true; letGo() }
+    fun pause() { if (menu == Menu.NONE) menu = Menu.PAUSE; letGo() }
     fun release() = sounds.release()
 
-    /** Back: first opens the pause panel, then leaves. */
-    fun back(): Boolean { if (mapOpen) { closeMap(); return false }; if (picker) { picker = false; return false }; if (paused || phase != 0) return true; pause(); return false }
+    /** Back: closes what is open, then pauses, then leaves. */
+    fun back(): Boolean {
+        when {
+            mapOpen -> closeMap()
+            picker -> picker = false
+            menu == Menu.SHEET -> closeSheet()
+            menu == Menu.LEVELS && phase == 0 -> menu = Menu.PAUSE
+            menu == Menu.LEVELS -> menu = if (phase == 2) Menu.WON else Menu.DEAD
+            menu == Menu.NONE -> pause()
+            else -> return true
+        }
+        return false
+    }
 
     private fun closeMap() { commands += { Engine.map(0) } }
+    private fun closeSheet() { menu = if (phase == 2) Menu.WON else Menu.PAUSE; sheet = null }
 
     private fun letGo() {
         synchronized(lock) { forward = 0f; side = 0f; turn = 0f }
@@ -99,35 +126,50 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     private fun loop() {
         val pictures = Array(2) { Bitmap.createBitmap(320, 200, Bitmap.Config.ARGB_8888) }
         var n = 0; var last = -1
-        Engine.ensureStarted(context.applicationContext)
+        Engine.ensureStarted(context.applicationContext); Engine.setDifficulty(progress.difficulty)
         Log.i("RawrDoom", "game loop running")
         while (running) {
             val began = SystemClock.uptimeMillis()
             while (true) { (commands.poll() ?: break)() }
-            if (!paused) {
+            if (!still || last < 0) {
                 val f: Float; val s: Float; val t: Float
                 synchronized(lock) { f = forward; s = side; t = turn; turn = 0f }
                 Engine.input(f, s, t, touchFocus || keyFocus || halfPress, touchHold || keyHold)
                 val step = Engine.step()
-                Engine.state(state)
-                camera = state[4]; owned = state[5]; phase = state[6]; mapOpen = state[10] != 0
-                while (true) { val p = Engine.sound(); if (p == 0) break; sounds.playPacked(p) }
+                read(began)
+                while (true) { val p = Engine.sound(); if (p == 0) break; sounds.playPacked(p); if (p and 255 == Sounds.BUMP) buzz(70) }
                 fingers.values.toList().firstOrNull { it.role == Role.CAMERA && began - it.time > 350 }?.let { picker = true }
+                sounds.ambience(if (still) 0 else level)
                 if (step == last) continue
                 last = step; n = 1 - n
                 Engine.draw(pictures[n])
-            }
+            } else sounds.ambience(0)
             val c = try { holder.lockHardwareCanvas() } catch (e: IllegalStateException) { null }
             if (c != null) try { paint(c, pictures[n]) } finally { holder.unlockCanvasAndPost(c) }
-            if (paused) Thread.sleep(40)
+            if (still) Thread.sleep(40)
         }
     }
 
+    private fun read(now: Long) {
+        Engine.state(state)
+        camera = state[4]; owned = state[5]; mapOpen = state[10] != 0; level = state[11].coerceIn(1, 3); battery = state[2]
+        phase = if (now - fresh < 500) 0 else state[6]
+        if (phase == 2 && menu == Menu.NONE) {
+            stars = 1 + (if (state[0] >= state[1]) 1 else 0) + (if (state[14] * 4 >= state[9] * 3) 1 else 0)
+            progress.finished(level, stars); menu = Menu.WON; post { letGo() }
+        }
+        if (phase == 1 && menu == Menu.NONE) { menu = Menu.DEAD; post { letGo() } }
+    }
+
+    private fun buzz(ms: Long) { try { vibrator.vibrate(VibrationEffect.createOneShot(ms, 160)) } catch (e: Exception) { Log.w("RawrDoom", "buzz", e) } }
+
     // ------------------------------------------------------------ drawing
     private val pixels = Paint().apply { isFilterBitmap = false; isDither = false }
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
     private val accent = Color.rgb(255, 122, 80); private val light = Color.rgb(240, 236, 228); private val dark = Color.rgb(38, 38, 42); private val grey = Color.rgb(200, 196, 188)
+    private val dim = Color.rgb(120, 118, 114); private val gold = Color.rgb(255, 206, 96); private val sand = Color.rgb(255, 214, 150)
     private val tri = Path()
 
     private fun ring(c: Canvas, x: Float, y: Float, r: Float, fill: Int, line: Int, width: Float) {
@@ -135,6 +177,10 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
         p.style = Paint.Style.STROKE; p.color = line; p.strokeWidth = width; c.drawCircle(x, y, r, p); p.style = Paint.Style.FILL
     }
     private fun label(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int = light, alpha: Int = 255) { text.textSize = size; text.color = color; text.alpha = alpha; c.drawText(s, x, y + size * .36f, text) }
+    private fun star(c: Canvas, x: Float, y: Float, r: Float, full: Boolean) {
+        tri.rewind(); for (i in 0..9) { val a = -Math.PI / 2 + i * Math.PI / 5; val q = if (i % 2 == 0) r else r * .44f; val px = x + (cos(a) * q).toFloat(); val py = y + (sin(a) * q).toFloat(); if (i == 0) tri.moveTo(px, py) else tri.lineTo(px, py) }
+        tri.close(); p.style = if (full) Paint.Style.FILL else Paint.Style.STROKE; p.strokeWidth = r * .12f; p.color = if (full) gold else dim; c.drawPath(tri, p); p.style = Paint.Style.FILL
+    }
 
     private fun paint(c: Canvas, pic: Bitmap) {
         c.drawColor(Color.BLACK)
@@ -155,58 +201,109 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
         ring(c, baseX + knobX, baseY + knobY, stickR * .47f, Color.rgb(120, 60, 42), accent, line)
         val name = NAMES[camera]
         if (grip) { label(c, name, shutterX, topY, h * .045f, accent) } else {
-            ring(c, shutterX, topY, smallR, dark, grey, line); label(c, name, shutterX, topY, h * (if (name.length > 4) .024f else .036f), accent)
+            ring(c, shutterX, topY, smallR, dark, grey, line); label(c, name, shutterX, topY, h * (if (name.length > 4) .024f else .034f), accent)
             val lit = state[8] != 0
             ring(c, shutterX, shutterY, shutterR, dark, if (lit) Color.rgb(110, 236, 120) else light, line * 1.6f)
             p.color = if (shutterDown) Color.rgb(190, 186, 178) else light; c.drawCircle(shutterX, shutterY, shutterR * (if (shutterDown) .7f else .78f), p)
         }
-        val age = SystemClock.uptimeMillis() - firstPlay
-        if (age < 12000 && !paused && phase == 0 && !mapOpen) {
+        val age = SystemClock.uptimeMillis() - hintFrom
+        if (age < 12000 && menu == Menu.NONE && !mapOpen && !picker) {
             val a = (255 * min(1f, (12000 - age) / 1500f)).toInt()
             label(c, "MOVE", stickX, stickY + stickR * 1.25f, small, light, a)
             label(c, "PAUSE", stickX, topY + smallR * 1.5f, small * .8f, light, a); label(c, "MAP", stickX, mapY + smallR * 1.5f, small * .8f, light, a)
-            if (!grip) { label(c, "SHUTTER", shutterX, shutterY + shutterR * 1.25f, small, light, a); label(c, "CAMERA", shutterX, topY + smallR * 1.5f, small * .8f, light, a) }
+            if (!grip) { label(c, "SHUTTER", shutterX, shutterY + shutterR * 1.25f, small, light, a); label(c, "CAMERA", shutterX, topY + smallR * 1.5f, small * .8f, light, a); label(c, "hold: all", shutterX, topY + smallR * 1.95f, small * .7f, grey, a) }
             p.color = Color.argb(a * 120 / 255, 0, 0, 0); val cy = picture.top + picture.height() * .2f
             c.drawRoundRect(picture.centerX() - h * .62f, cy - h * .075f, picture.centerX() + h * .62f, cy + h * .075f, h * .03f, h * .03f, p)
-            label(c, "Drag here to turn", picture.centerX(), cy - h * .028f, h * .038f, light, a)
-            label(c, if (grip) "Half press until it beeps, then full press. No frame = too far" else "Hold to focus, let go when it beeps. No frame around it = too far", picture.centerX(), cy + h * .03f, h * .032f, Color.rgb(255, 214, 150), a)
+            label(c, GOALS[level - 1], picture.centerX(), cy - h * .028f, h * .038f, light, a)
+            label(c, if (grip) "Half press until it beeps, then full press. No frame = too far" else "Drag to turn. Hold to focus, let go when it beeps. No frame = too far", picture.centerX(), cy + h * .03f, h * .03f, sand, a)
         }
-        if (picker) for ((i, slot) in ORDER.withIndex()) {
-            val y = pickY(i); val has = owned shr slot and 1 == 1
-            p.color = if (slot == camera) accent else dark; c.drawRoundRect(w - bar * 1.75f, y - h * .05f, w - bar * 1.05f, y + h * .05f, h * .03f, h * .03f, p)
-            label(c, if (has) NAMES[slot] else "?", w - bar * 1.4f, y, h * .036f, if (has) light else Color.rgb(110, 108, 104))
-        }
-        val total = state[1]
-        when {
-            phase == 2 -> panel(c, if (state[0] >= total) "All $total caught!" else "You reached the boat!", "${state[0]} of $total caught  ·  ${state[7] / 60}:${"%02d".format(state[7] % 60)}  ·  ${state[9]} photos", "Play again")
-            phase == 1 -> panel(c, "Battery empty", "${state[0]} of $total caught", "Try again")
-            paused -> panel(c, "Paused", "${state[0]} of $total caught", "Continue")
-        }
+        if (picker) paintPicker(c)
+        paintMenu(c)
     }
 
-    private fun pickY(i: Int) = h * .32f + i * h * .125f
-    private val button1 = RectF(); private val button2 = RectF(); private val button3 = RectF()
-    private fun panel(c: Canvas, title: String, line: String, first: String) {
+    // the cameras, four and three
+    private fun tile(i: Int, r: RectF) { val top = i < 4; val n = if (top) 4 else 3; val k = if (top) i else i - 4; val tw = h * .3f; val th = h * .2f; val gap = h * .03f; val x = picture.centerX() + (k - (n - 1) / 2f) * (tw + gap); val y = h * (if (top) .32f else .32f) + (if (top) 0f else th + gap); r.set(x - tw / 2, y - th / 2, x + tw / 2, y + th / 2) }
+    private val r1 = RectF()
+    private fun paintPicker(c: Canvas) {
         p.color = Color.argb(150, 0, 0, 0); c.drawRect(picture, p)
-        val x = picture.centerX(); val bw = h * .3f; val bh = h * .058f
-        label(c, title, x, h * .25f, h * .085f, Color.rgb(255, 214, 150)); label(c, line, x, h * .35f, h * .04f)
-        val three = paused && phase == 0
-        button1.set(x - bw, h * .49f - bh, x + bw, h * .49f + bh); button2.set(x - bw, h * .64f - bh, x + bw, h * .64f + bh); button3.set(x - bw, h * .79f - bh, x + bw, h * .79f + bh)
-        fun button(r: RectF, s: String, main: Boolean) { p.color = if (main) accent else dark; c.drawRoundRect(r, bh, bh, p); label(c, s, r.centerX(), r.centerY(), h * .042f, if (main) Color.BLACK else light) }
-        button(button1, first, true)
-        if (three) button(button2, "Restart level", false)
-        button(if (three) button3 else button2, "Leave", false)
-    }
-
-    private fun menuTap(x: Float, y: Float) {
-        val three = paused && phase == 0
-        when {
-            button1.contains(x, y) -> if (three) paused = false else again()
-            button2.contains(x, y) -> if (three) again() else quit()
-            three && button3.contains(x, y) -> quit()
+        for (i in NAMES.indices) {
+            tile(i, r1); val has = owned shr i and 1 == 1
+            p.color = if (i == camera) accent else dark; c.drawRoundRect(r1, h * .03f, h * .03f, p)
+            label(c, if (has) NAMES[i] else "?", r1.centerX(), r1.centerY() - h * .022f, h * .05f, if (!has) dim else if (i == camera) Color.BLACK else light)
+            label(c, if (has) ABOUT[i] else "not found yet", r1.centerX(), r1.centerY() + h * .042f, h * .025f, if (!has) dim else if (i == camera) Color.BLACK else grey)
         }
     }
-    private fun again() { commands += { Engine.restart() }; paused = false; phase = 0 }
+
+    // ------------------------------------------------------------ menus: a title, a line and rows of buttons
+    private class Button(val r: RectF, val text: String, val main: Boolean, val stars: Int, val act: (() -> Unit)?)
+    @Volatile private var buttons: List<Button> = emptyList()
+
+    private fun paintMenu(c: Canvas) {
+        if (menu == Menu.NONE) { buttons = emptyList(); return }
+        val list = ArrayList<Button>(); val x = picture.centerX()
+        fun button(cx: Float, y: Float, wide: Float, s: String, main: Boolean = false, stars: Int = -1, act: (() -> Unit)?) { list += Button(RectF(cx - wide, y - h * .055f, cx + wide, y + h * .055f), s, main, stars, act) }
+        p.color = Color.argb(if (menu == Menu.SHEET) 235 else 165, 0, 0, 0); c.drawRect(picture, p)
+        val total = state[1]; val time = "${state[7] / 60}:${"%02d".format(state[7] % 60)}"; val half = h * .27f; val off = h * .3f
+        when (menu) {
+            Menu.PAUSE -> {
+                label(c, "Paused", x, h * .16f, h * .08f, sand); label(c, "${Progress.LEVELS[level - 1]}  ·  ${state[0]} of $total caught, ${state[12]} open the last gate", x, h * .26f, h * .034f)
+                button(x, h * .39f, half * 1.1f, "Continue", true) { menu = Menu.NONE }
+                button(x - off, h * .54f, half, "Restart level") { again() }
+                button(x + off, h * .54f, half, "Levels") { menu = Menu.LEVELS }
+                button(x - off, h * .68f, half, "Photos (${state[13]})", act = if (state[13] > 0) ({ openSheet() }) else null)
+                button(x + off, h * .68f, half, Progress.DIFFICULTY[progress.difficulty]) { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
+                button(x - off, h * .82f, half, if (sounds.on) "Sound on" else "Sound off") { sounds.on = !sounds.on; progress.sound = sounds.on }
+                button(x + off, h * .82f, half, "Leave") { quit() }
+            }
+            Menu.LEVELS -> {
+                label(c, "Where to?", x, h * .16f, h * .08f, sand)
+                for (i in 1..3) { val open = i <= progress.unlocked; button(x, h * (.18f + i * .15f), h * .5f, if (open) "$i  ${Progress.LEVELS[i - 1]}" else "$i  finish level ${i - 1} first", i == progress.unlocked, if (open) progress.stars(i) else -1, if (open) ({ go(i, false) }) else null) }
+                button(x, h * .82f, half, Progress.DIFFICULTY[progress.difficulty]) { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
+            }
+            Menu.WON -> {
+                label(c, if (level < 3) "${Progress.LEVELS[level - 1]} is done!" else "You did it! All three levels!", x, h * .14f, h * .07f, sand)
+                for (i in 0..2) star(c, x + (i - 1) * h * .15f, h * .29f, h * .055f, i < stars)
+                label(c, "${state[0]} of $total caught  ·  $time  ·  ${state[14]} of ${state[9]} photos hit", x, h * .41f, h * .036f)
+                label(c, "Stars: get out, catch everyone, hit with 3 of 4 photos", x, h * .475f, h * .028f, grey)
+                if (level < 3) button(x, h * .6f, half * 1.1f, "Next: ${Progress.LEVELS[level]}", true) { go(level + 1, true) } else button(x, h * .6f, half * 1.1f, "Levels", true) { menu = Menu.LEVELS }
+                button(x - off, h * .75f, half, "Photos (${state[13]})", act = if (state[13] > 0) ({ openSheet() }) else null)
+                button(x + off, h * .75f, half, "Play again") { again() }
+                button(x, h * .88f, half, "Leave") { quit() }
+            }
+            Menu.DEAD -> {
+                label(c, "Battery empty", x, h * .2f, h * .085f, sand); label(c, "${state[0]} of $total caught", x, h * .31f, h * .04f)
+                button(x, h * .46f, half * 1.1f, "Try again", true) { again() }
+                button(x, h * .61f, half, Progress.DIFFICULTY[progress.difficulty]) { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
+                button(x - off, h * .76f, half, "Levels") { menu = Menu.LEVELS }
+                button(x + off, h * .76f, half, "Leave") { quit() }
+            }
+            Menu.SHEET -> {
+                sheet?.let { s ->
+                    val room = RectF(picture.left + h * .03f, h * .03f, picture.right - h * .03f, h * .83f); val k = min(room.width() / s.width, room.height() / s.height)
+                    r1.set(x - s.width * k / 2, room.centerY() - s.height * k / 2, x + s.width * k / 2, room.centerY() + s.height * k / 2); c.drawBitmap(s, null, r1, smooth)
+                } ?: label(c, "Developing...", x, h * .45f, h * .05f, sand)
+                button(x - off, h * .915f, half, "Save to gallery", true) { saveSheet() }
+                button(x + off, h * .915f, half, "Close") { closeSheet() }
+            }
+            Menu.NONE -> {}
+        }
+        for (b in list) {
+            p.color = if (b.act == null) Color.rgb(28, 28, 31) else if (b.main) accent else dark; c.drawRoundRect(b.r, h * .055f, h * .055f, p)
+            val shift = if (b.stars >= 0) -h * .1f else 0f
+            label(c, b.text, b.r.centerX() + shift, b.r.centerY(), h * .038f, if (b.act == null) dim else if (b.main) Color.BLACK else light)
+            if (b.stars >= 0) for (i in 0..2) { star(c, b.r.right - h * (.21f - i * .07f), b.r.centerY(), h * .026f, i < b.stars) }
+        }
+        buttons = list
+    }
+
+    private fun openSheet() { sheet = null; menu = Menu.SHEET; commands += { sheet = ContactSheet.make(state[13], level, state[0], state[1], state[7]) } }
+    private fun saveSheet() {
+        val s = sheet ?: return; val l = level
+        Thread { val ok = ContactSheet.save(context, s, l); post { Toast.makeText(context, if (ok) "Saved in Pictures/Rawr Doom" else "Could not save the photos", Toast.LENGTH_SHORT).show() } }.start()
+    }
+    private fun begin() { fresh = SystemClock.uptimeMillis(); hintFrom = fresh; phase = 0; picker = false; menu = Menu.NONE; letGo() }
+    private fun again() { commands += { Engine.restart() }; begin() }
+    private fun go(n: Int, keep: Boolean) { commands += { Engine.startLevel(n, keep) }; begin() }
 
     // ------------------------------------------------------------ touch
     @SuppressLint("ClickableViewAccessibility")
@@ -226,15 +323,13 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     private fun down(id: Int, x: Float, y: Float) {
         val now = SystemClock.uptimeMillis()
         val role = when {
-            paused || phase != 0 -> Role.MENU
-            picker -> {
-                for ((k, slot) in ORDER.withIndex()) if (kotlin.math.abs(y - pickY(k)) < h * .06f && x > w - bar * 1.9f && owned shr slot and 1 == 1) commands += { Engine.selectCamera(slot) }
-                picker = false; Role.MENU
-            }
+            menu != Menu.NONE -> Role.MENU
+            picker -> Role.PICK
             near(x, y, stickX, mapY, smallR * 1.35f) -> Role.MAP
             near(x, y, stickX, topY, smallR * 1.35f) -> Role.PAUSE
             mapOpen -> Role.CLOSE_MAP
             !grip && near(x, y, shutterX, topY, smallR * 1.6f) -> Role.CAMERA
+            grip && near(x, y, shutterX, topY, smallR * 1.6f) -> Role.CAMERA
             !grip && near(x, y, shutterX, shutterY, shutterR * 1.3f) -> Role.SHUTTER
             x < w * .42f -> Role.STICK
             else -> Role.TURN
@@ -265,6 +360,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
 
     private fun up(id: Int, x: Float, y: Float) {
         val f = fingers.remove(id) ?: return
+        val tap = hypot(x - f.downX, y - f.downY) < h * .06f
         when (f.role) {
             Role.STICK -> { baseX = stickX; baseY = stickY; knobX = 0f; knobY = 0f; synchronized(lock) { forward = 0f; side = 0f } }
             Role.SHUTTER -> { shutterDown = false; touchHold = false; photo { touchFocus = false } }
@@ -272,7 +368,12 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
             Role.MAP -> commands += { Engine.map(-1) }
             Role.CLOSE_MAP -> closeMap()
             Role.CAMERA -> if (!picker) commands += { Engine.nextCamera(1) }
-            Role.MENU -> if (hypot(x - f.downX, y - f.downY) < h * .05f && (paused || phase != 0)) menuTap(x, y)
+            Role.PICK -> if (tap) {
+                val r = RectF()
+                for (i in NAMES.indices) { tile(i, r); if (r.contains(x, y) && owned shr i and 1 == 1) commands += { Engine.selectCamera(i) } }
+                picker = false
+            }
+            Role.MENU -> if (tap) buttons.firstOrNull { it.r.contains(x, y) }?.act?.invoke()
             Role.TURN -> {}
         }
     }
@@ -282,23 +383,27 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
         if (camera != BURST) { commands += { Engine.shoot() }; postDelayed({ done() }, 120) } else done()
     }
 
+    /** The big button of the open menu: what the shutter does there. */
+    private fun mainButton() { buttons.firstOrNull { it.main }?.act?.invoke() }
+
     // ------------------------------------------------------------ volume keys and the Photography Kit grip
     fun key(code: Int, down: Boolean, e: KeyEvent): Boolean {
         val first = down && e.repeatCount == 0
         when (code) {
             KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP -> {
-                if (paused || phase != 0) return false
+                if (menu != Menu.NONE) return false
                 if (mapOpen) { if (first) closeMap(); return true }
                 if (first) { keyFocus = true; keyHold = true } else if (!down) { keyHold = false; photo { keyFocus = false } }
             }
             KeyEvent.KEYCODE_CAMERA -> {                                                   // full press
                 grip = true
                 if (mapOpen) { if (first) closeMap(); return true }
-                if (paused || phase != 0) { if (first) { if (phase != 0) again() else paused = false } } else if (first) { keyHold = true; if (camera != BURST) commands += { Engine.shoot() } } else if (!down) keyHold = false
+                if (menu != Menu.NONE) { if (first && menu != Menu.SHEET) mainButton() } else if (first) { keyHold = true; if (camera != BURST) commands += { Engine.shoot() } } else if (!down) keyHold = false
             }
             KeyEvent.KEYCODE_FOCUS -> { grip = true; halfPress = down }                     // half press
             KeyEvent.KEYCODE_ZOOM_IN -> { grip = true; if (first) commands += { Engine.nextCamera(1) } }
             KeyEvent.KEYCODE_ZOOM_OUT -> { grip = true; if (first) commands += { Engine.nextCamera(-1) } }
+            KeyEvent.KEYCODE_F11, KeyEvent.KEYCODE_F12 -> if (first && context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) commands += { Engine.test(code - KeyEvent.KEYCODE_F11 + 1) }   // the automatic test
             else -> return false
         }
         return true
@@ -306,8 +411,9 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
 
     companion object {
         private const val TURN = .42f                       // degrees per dp of thumb movement
-        private const val BURST = 3
-        private val NAMES = arrayOf("PHONE", "1x", "0.5x", "BURST")
-        private val ORDER = intArrayOf(0, 1, 2, 3)
+        private const val BURST = 4
+        private val NAMES = arrayOf("PHONE", "0.5x", "1x", "5x", "BURST", "FLASH", "VIEW")
+        private val ABOUT = arrayOf("close, no film", "the whole group", "all-round", "far away, zooms", "hold to shoot", "all around you", "slow, sees all")
+        private val GOALS = arrayOf("Find the wide lens, catch 18, reach the boat", "Find the flash gun, catch 20, reach the lift", "Catch 24 and find the film lab")
     }
 }

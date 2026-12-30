@@ -57,6 +57,33 @@ g=t_(1.4); grind=lp(rng.standard_normal(len(g)),420)*(.6+.4*np.abs(np.sin(2*np.p
 p_=t_(.34); rust=rng.standard_normal(len(p_))*np.interp(p_,[0,.03,.09,.14,.22,.34],[0,1,.25,.8,.3,0])*(.5+.5*np.abs(lp(rng.standard_normal(len(p_)),60))*6); save('paper',rust-lp(rust,1400),.4)
 save('lock',mix(.2,(0,tone(2093,.05,.05,.1)),(.09,tone(2093,.07,.05,.1))),.35)
 
+# ---------------------------------------------------------------- lab and city
+OO=[(0,(260,620,2100)),(.35,(420,760,2200)),(.75,(360,680,2100)),(1,(260,600,2000))]
+save('longneck',voice(1.5,[(0,150),(.2,205),(.5,262),(.8,214),(1,150)],OO,[(0,0),(.12,.8),(.5,1),(.8,.7),(1,0)],1.0,.12,.07,1.3,.38,7),.85)      # a soft, hollow call
+EE=[(0,(420,1700,2700)),(.25,(560,2100,3000)),(.7,(480,1900,2900)),(1,(380,1500,2600))]
+save('ptero',mix(.8,(0,voice(.34,[(0,620),(.25,1080),(1,760)],EE,EN,1.2,.35,.16,2.2,.25,8)),(.36,voice(.30,[(0,700),(.3,1180),(1,640)],EE,EN,1.2,.35,.16,2.2,.25,9)*.85)),.7)
+d_=t_(.42); save('door',(lp(rng.standard_normal(len(d_)),2600)-lp(rng.standard_normal(len(d_)),300))*np.interp(d_,[0,.04,.26,.42],[0,1,.6,0])+np.sin(2*np.pi*np.cumsum(np.interp(d_,[0,.42],[190,420]))/SR)*.25*np.interp(d_,[0,.05,.35,.42],[0,1,1,0]),.55)
+f_=t_(1.1); save('flashgun',mix(1.15,(0,n1(click(.12,1900,.02))),(.01,n1(rng.standard_normal(int(SR*.3))*np.exp(-np.arange(int(SR*.3))/SR/.05))*.9),(.12,np.sin(2*np.pi*np.cumsum(np.interp(f_,[0,1.1],[700,5200]))/SR)[:int(SR*1.0)]*np.interp(f_[:int(SR*1.0)],[0,.1,.9,1.0],[0,.16,.10,0]))),.85)      # pop, then charging up again
+save('viewopen',mix(1.0,(0,n1(click(.12,420,.03))),(.05,n1(click(.06,1400,.01))*.6),*[(.2+k*.25,n1(click(.03,2600,.004))*.25) for k in range(3)]),.7); save('viewshut',mix(.5,(0,n1(click(.14,360,.04))),(.10,n1(click(.10,900,.02))*.8),(.24,n1(click(.05,1800,.008))*.5)),.85)
+# ---------------------------------------------------------------- ambience: 16 second loops
+def loopy(n_,x,peak):
+    import subprocess
+    k=int(SR*1.0); x=x.copy(); x[:k]=x[:k]*np.linspace(0,1,k)+x[-k:]*np.linspace(1,0,k); save(n_,np.concatenate([x[:-k]]),peak); p=f'{O}/{n_}.wav'
+    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',p,'-c:a','libvorbis','-q:a','1',f'{O}/{n_}.ogg'],check=True); os.remove(p)
+def spread(n,secs,make,lo,hi):
+    y=np.zeros(int(SR*secs))
+    for _ in range(n): v=make()*(lo+(hi-lo)*rng.random()); i=int(rng.random()*(len(y)-len(v)-SR*1.2)+SR*.1); y[i:i+len(v)]+=v
+    return y
+S_=17; hush=lambda f,a:lp(rng.standard_normal(int(SR*S_)),f)*a; tt=t_(S_); slow=lambda per,ph=0:.6+.4*np.sin(2*np.pi*tt/per+ph)
+def bird():
+    f=1900+rng.random()*2200; k=int(rng.integers(2,6)); return mix(k*.13+.2,*[(i*.13,np.sin(2*np.pi*np.cumsum(np.interp(t_(.1),[0,.05,.1],[f*(1+.12*rng.random()),f*1.25,f*.92]))/SR)*np.hanning(int(SR*.1))) for i in range(k)])
+def blip(): f=[880,1175,1320,1760][int(rng.integers(0,4))]; return mix(.4,*[(i*.11,tone(f,.08,.05,.1)) for i in range(int(rng.integers(1,4)))])
+def horn(): f=310+rng.random()*70; t=t_(.5); return lp((np.sign(np.sin(2*np.pi*f*t))+np.sign(np.sin(2*np.pi*f*1.26*t)))*np.interp(t,[0,.04,.42,.5],[0,1,1,0]),700)
+def car(): t=t_(3.2); return lp(rng.standard_normal(len(t)),380)*np.exp(-((t-1.6)/.7)**2)*6
+crick=np.sin(2*np.pi*4300*tt)*(np.sin(2*np.pi*31*tt)>.3)*(np.sin(2*np.pi*.9*tt)>.1)
+loopy('amb1',hush(700,1.0)*slow(8.5)+spread(17,S_,bird,.03,.12)+crick*.006,.42)
+loopy('amb2',np.sin(2*np.pi*60*tt)*.10+np.sin(2*np.pi*120*tt)*.07+np.sin(2*np.pi*180*tt)*.02+hush(900,.9)+spread(7,S_,blip,.02,.06),.30)
+loopy('amb3',hush(160,2.2)*slow(6.2)+hush(1200,.25)+spread(5,S_,car,.05,.12)+spread(2,S_,horn,.015,.03)+crick*.004,.42)
 if len(sys.argv)>2:                                             # a listening file: 1 to 4 beeps, then that voice twice
     parts=[]; at=0
     for k,v in CAND.items():
