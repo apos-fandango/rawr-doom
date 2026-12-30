@@ -10,12 +10,12 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugJniLibFolders
 > Task :app:mergeDebugArtProfile
-> Task :app:mergeDebugNativeLibs
 > Task :app:desugarDebugFileDependencies
+> Task :app:mergeDebugNativeLibs
 > Task :app:buildKotlinToolingMetadata
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :app:generateDebugResValues
 > Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
@@ -41,9 +41,9 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:extractDebugVersionControlInfo
 > Task :app:extractProguardFiles
 > Task :app:collectDebugDependencies
-> Task :app:optimizeDebugResources
 > Task :app:sdkDebugDependencyData
 > Task :app:validateSigningDebug
+> Task :app:optimizeDebugResources
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
 > Task :app:mergeExtDexDebug
@@ -65,9 +65,9 @@ w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798662389933.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798663865897.json
 
-BUILD SUCCESSFUL in 33s
+BUILD SUCCESSFUL in 43s
 51 actionable tasks: 51 executed
--rw-r--r-- 1 runner runner 4548207 Dec 30 20:27 rawr-doom.apk
-6ece536c169593ea5531524a79b4da3a005603f6c8a4cbc7ee55c91405958ea6  rawr-doom.apk
+-rw-r--r-- 1 runner runner 4547007 Dec 30 20:51 rawr-doom.apk
+93e98a484f1958c7230da3d4920d34bbf4941c6f30575f0afd34a622681b9876  rawr-doom.apk
