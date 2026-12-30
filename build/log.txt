@@ -9,8 +9,8 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:buildCMakeRelease[arm64-v8a]
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugJniLibFolders
-> Task :app:mergeDebugArtProfile
 > Task :app:mergeDebugNativeLibs
+> Task :app:mergeDebugArtProfile
 > Task :app:desugarDebugFileDependencies
 > Task :app:buildKotlinToolingMetadata
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
@@ -19,8 +19,8 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
-> Task :app:stripDebugDebugSymbols
 > Task :app:mergeDebugResources
+> Task :app:stripDebugDebugSymbols
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
 > Task :app:extractDebugNativeSymbolTables
@@ -30,22 +30,22 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:processDebugManifest
 > Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
-> Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugStartupProfile
+> Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugShaders
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
-> Task :app:processDebugResources
 > Task :app:compressDebugAssets
+> Task :app:processDebugResources
 > Task :app:extractDebugVersionControlInfo
 > Task :app:extractProguardFiles
 > Task :app:collectDebugDependencies
 > Task :app:sdkDebugDependencyData
+> Task :app:optimizeDebugResources
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
-> Task :app:optimizeDebugResources
 > Task :app:mergeExtDexDebug
 
 > Task :app:compileDebugKotlin
@@ -65,9 +65,9 @@ w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798664986051.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798666418491.json
 
-BUILD SUCCESSFUL in 52s
+BUILD SUCCESSFUL in 55s
 51 actionable tasks: 51 executed
--rw-r--r-- 1 runner runner 4547007 Dec 30 21:10 rawr-doom.apk
-6134acf2cfa40dd5d104e03cc846eec8d3d429acada0773c20c3bacf34da0247  rawr-doom.apk
+-rw-r--r-- 1 runner runner 4547007 Dec 30 21:34 rawr-doom.apk
+a571d34185836c469cfb741a5ec59f8def71fe70412f458f092db8ca0d9973ff  rawr-doom.apk
