@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
 project(rawrdoom C)
 set(N ${CMAKE_CURRENT_SOURCE_DIR}/../../../../native)
+if(NOT EXISTS ${N}/rawr)   # inside Rawr the module has its own native folder
+  set(N ${CMAKE_CURRENT_SOURCE_DIR}/../../../native)
+endif()
 file(GLOB DOOM CONFIGURE_DEPENDS ${N}/doom/*.c)
 add_library(rawrdoom SHARED ${DOOM} ${N}/rawr/rd_game.c jni.c)
 target_include_directories(rawrdoom PRIVATE ${N}/doom ${N}/rawr ${N})

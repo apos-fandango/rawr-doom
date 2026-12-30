@@ -4,7 +4,7 @@ import android.content.Context
 
 /** What is remembered between games: reached levels, stars, difficulty, music and sounds. */
 class Progress(context: Context) {
-    private val p = context.getSharedPreferences("progress", Context.MODE_PRIVATE)
+    private val p = @Suppress("DEPRECATION") context.getSharedPreferences("progress", Context.MODE_MULTI_PROCESS)   // inside Rawr the game runs in its own process
     // the first builds had only the jungle and remembered nothing: whoever updates from them goes on with the lab
     private val first = try { context.packageManager.getPackageInfo(context.packageName, 0).let { if (it.lastUpdateTime > it.firstInstallTime) 2 else 1 } } catch (e: Exception) { 1 }
     var unlocked: Int get() = p.getInt("unlocked", first); set(v) { p.edit().putInt("unlocked", v).apply() }
