@@ -13,6 +13,7 @@ Three levels (the jungle, the lab, the city), four species in nine colours, and 
 - **Cameras:** tap the camera button for the next one, hold it to see them all. The 5x zooms in while you focus, the flash gun works all around you, the view camera is slow but gets everything in front of it.
 - **Shutter:** hold to focus (it beeps when sharp; the further away, the longer it takes), let go for the photo. A focused photo counts double. No frame around a dinosaur means it is too far away. With the burst camera, holding keeps shooting. The volume keys do the same.
 - **Photos:** every catch is kept on a contact sheet (in the pause menu and after a level), which can be saved to Pictures/Rawr Doom.
+- **Sound:** music and sounds have their own switches in the pause menu.
 - **Map:** fills in as you explore; the game waits while it is open. Footprints are dinosaurs you have seen, slides are the ones you caught.
 - **Xiaomi 14 Ultra Photography Kit:** half press = focus, full press = photo, zoom lever = change camera.
 

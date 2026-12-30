@@ -7,7 +7,7 @@ import android.media.SoundPool
 import android.util.Log
 
 /** Plays the engine's sounds and each level's ambience. The order follows RD_SND_* in native/rawr/rd_game.h. */
-class Sounds(private val context: Context, @Volatile var on: Boolean = true) {
+class Sounds(private val context: Context, @Volatile var on: Boolean = true, @Volatile var music: Boolean = true) {
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
     private val pool = SoundPool.Builder().setMaxStreams(12).setAudioAttributes(attributes).build()
     private val ids = intArrayOf(
@@ -29,12 +29,12 @@ class Sounds(private val context: Context, @Volatile var on: Boolean = true) {
 
     /** The background of a level, 0 = silence. */
     @Synchronized fun ambience(level: Int) {
-        val want = if (on) level else 0
+        val want = if (music) level else 0
         if (want == ambienceLevel) return
         ambienceLevel = want
         try {
             ambience?.release(); ambience = null
-            if (want in 1..3) ambience = MediaPlayer.create(context, intArrayOf(R.raw.amb1, R.raw.amb2, R.raw.amb3)[want - 1], attributes, 0)?.apply { isLooping = true; setVolume(.55f, .55f); start() }
+            if (want in 1..3) ambience = MediaPlayer.create(context, intArrayOf(R.raw.amb1, R.raw.amb2, R.raw.amb3)[want - 1], attributes, 0)?.apply { isLooping = true; setVolume(.75f, .75f); start() }
         } catch (e: Exception) { Log.w("RawrDoom", "ambience", e) }
     }
 

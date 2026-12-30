@@ -20,7 +20,13 @@ adb shell input tap $((W/14)) $((H*385/1000)); sleep 1; shot 09_map; adb shell i
 adb shell input swipe $((W*93/100)) $((H*14/100)) $((W*93/100)) $((H*14/100)) 900; sleep 1; shot 11_cameras
 key 141; shot 12_all_cameras; adb shell input tap $((W/2)) $((H*95/100)); sleep 1
 adb shell input tap $((W/14)) $((H*14/100)); sleep 1; shot 13_pause
-tap 300 540; shot 14_levels; tap 0 820; shot 15_hard; tap 0 330 4; shot 16_level1_again
+audio() { echo "== $1"; adb shell dumpsys audio | sed -n '/players:/,/ducked/p' | grep 'type:android.media.MediaPlayer\|type:android.media.SoundPool' | grep "u/pid:$U"; } >> shots/audio.txt
+U=$(adb shell pm list packages -U com.rawr.doom | sed 's/.*uid://')
+audio "paused, everything on"; tap 0 370 2; audio "playing, everything on"
+adb shell input tap $((W/14)) $((H*14/100)); sleep 1; tap -300 760; shot 13b_music_off; tap 0 370 2; audio "playing, music off"
+adb shell input tap $((W/14)) $((H*14/100)); sleep 1; tap -300 760; tap 300 760; shot 13c_sounds_off; tap 0 370 2; audio "playing, sounds off"
+adb shell input tap $((W/14)) $((H*14/100)); sleep 1; tap 300 760; shot 13d_both_on
+tap 300 500; shot 14_levels; tap 0 820; shot 15_hard; tap 0 330 4; shot 16_level1_again
 key 142 3; shot 17_won
 tap 0 600 5; shot 18_lab
 camera() { adb shell input tap $((W*93/100)) $((H*14/100)); sleep 1; }

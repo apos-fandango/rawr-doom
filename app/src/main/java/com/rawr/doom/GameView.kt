@@ -34,7 +34,7 @@ import kotlin.math.sin
 @SuppressLint("ViewConstructor")
 class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(context), SurfaceHolder.Callback {
     private val progress = Progress(context)
-    private val sounds = Sounds(context, progress.sound)
+    private val sounds = Sounds(context, progress.sound, progress.music)
     private val vibrator = @Suppress("DEPRECATION") (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
     private val density = resources.displayMetrics.density
     private var thread: Thread? = null
@@ -247,13 +247,14 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
         when (menu) {
             Menu.PAUSE -> {
                 label(c, "Paused", x, h * .16f, h * .08f, sand); label(c, "${Progress.LEVELS[level - 1]}  ·  ${state[0]} of $total caught, ${state[12]} open the last gate", x, h * .26f, h * .034f)
-                button(x, h * .39f, half * 1.1f, "Continue", true) { menu = Menu.NONE }
-                button(x - off, h * .54f, half, "Restart level") { again() }
-                button(x + off, h * .54f, half, "Levels") { menu = Menu.LEVELS }
-                button(x - off, h * .68f, half, "Photos (${state[13]})", act = if (state[13] > 0) ({ openSheet() }) else null)
-                button(x + off, h * .68f, half, "Difficulty: ${Progress.DIFFICULTY[progress.difficulty]}") { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
-                button(x - off, h * .82f, half, if (sounds.on) "Sound on" else "Sound off") { sounds.on = !sounds.on; progress.sound = sounds.on }
-                button(x + off, h * .82f, half, "Leave") { quit() }
+                button(x, h * .37f, half * 1.1f, "Continue", true) { menu = Menu.NONE }
+                button(x - off, h * .5f, half, "Restart level") { again() }
+                button(x + off, h * .5f, half, "Levels") { menu = Menu.LEVELS }
+                button(x - off, h * .63f, half, "Photos (${state[13]})", act = if (state[13] > 0) ({ openSheet() }) else null)
+                button(x + off, h * .63f, half, "Difficulty: ${Progress.DIFFICULTY[progress.difficulty]}") { val d = (progress.difficulty + 1) % 3; progress.difficulty = d; commands += { Engine.setDifficulty(d) } }
+                button(x - off, h * .76f, half, if (sounds.music) "Music: on" else "Music: off") { sounds.music = !sounds.music; progress.music = sounds.music }
+                button(x + off, h * .76f, half, if (sounds.on) "Sounds: on" else "Sounds: off") { sounds.on = !sounds.on; progress.sound = sounds.on; if (sounds.on) sounds.play(Sounds.SHUTTER) }
+                button(x, h * .89f, half, "Leave") { quit() }
             }
             Menu.LEVELS -> {
                 label(c, "Where to?", x, h * .16f, h * .08f, sand)
