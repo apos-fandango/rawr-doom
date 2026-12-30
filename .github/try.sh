@@ -4,6 +4,7 @@ mkdir -p shots
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant com.rawr.doom android.permission.CAMERA
+adb shell settings put secure immersive_mode_confirmations confirmed   # hides a system message that takes the first tap
 adb logcat -c
 adb shell am start -W -n com.rawr.doom/.IntroActivity
 sleep 3; shot 1_walk; sleep 2; shot 2_roar; sleep 2; shot 3_focus
