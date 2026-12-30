@@ -20,6 +20,7 @@
 
 #include "z_zone.h"
 #include "p_local.h"
+#include "../rawr/rd_game.h"
 
 #include "doomstat.h"
 
@@ -125,7 +126,7 @@ void P_Ticker (void)
     int		i;
     
     // run the tic
-    if (paused)
+    if (paused || rd_MapOpen())   /* RAWR */ // the game waits while you read the map
 	return;
 		
     // pause if in menu and at least one tic has been run

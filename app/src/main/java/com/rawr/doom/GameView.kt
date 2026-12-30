@@ -36,7 +36,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     private var w = 0f; private var h = 0f; private var bar = 0f
     private val picture = RectF()
     private var stickX = 0f; private var stickY = 0f; private var stickR = 0f
-    private var topY = 0f; private var smallR = 0f; private var shutterX = 0f; private var shutterY = 0f; private var shutterR = 0f
+    private var topY = 0f; private var mapY = 0f; private var smallR = 0f; private var shutterX = 0f; private var shutterY = 0f; private var shutterR = 0f
 
     // ------------------------------------------------------------ input, shared with the game thread
     private val lock = Any()
@@ -44,11 +44,12 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     @Volatile private var touchFocus = false; @Volatile private var touchHold = false
     @Volatile private var keyFocus = false; @Volatile private var keyHold = false; @Volatile private var halfPress = false
     private val commands = ConcurrentLinkedQueue<() -> Unit>()
-    private val state = IntArray(10)
+    private val state = IntArray(11)
     @Volatile private var camera = 1; @Volatile private var owned = 3; @Volatile private var phase = 0
+    @Volatile private var mapOpen = false
     @Volatile private var grip = false; @Volatile private var picker = false
 
-    private enum class Role { STICK, TURN, SHUTTER, PAUSE, CAMERA, MENU }
+    private enum class Role { STICK, TURN, SHUTTER, PAUSE, CAMERA, MAP, CLOSE_MAP, MENU }
     private class Finger(val role: Role, var x: Float, var y: Float, val downX: Float, val downY: Float, val time: Long)
     private val fingers = java.util.concurrent.ConcurrentHashMap<Int, Finger>()
     @Volatile private var baseX = 0f; @Volatile private var baseY = 0f; @Volatile private var knobX = 0f; @Volatile private var knobY = 0f
@@ -70,7 +71,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
         picture.set(bar, (h - ph) / 2, bar + pw, (h + ph) / 2)
         stickR = min(bar * .43f, h * .15f); stickX = bar / 2; stickY = h * .72f
         shutterR = stickR; shutterX = w - bar / 2; shutterY = stickY
-        smallR = stickR * .5f; topY = h * .14f
+        smallR = stickR * .5f; topY = h * .14f; mapY = h * .385f
         baseX = stickX; baseY = stickY; knobX = 0f; knobY = 0f
     }
 
@@ -84,7 +85,9 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     fun release() = sounds.release()
 
     /** Back: first opens the pause panel, then leaves. */
-    fun back(): Boolean { if (picker) { picker = false; return false }; if (paused || phase != 0) return true; pause(); return false }
+    fun back(): Boolean { if (mapOpen) { closeMap(); return false }; if (picker) { picker = false; return false }; if (paused || phase != 0) return true; pause(); return false }
+
+    private fun closeMap() { commands += { Engine.map(0) } }
 
     private fun letGo() {
         synchronized(lock) { forward = 0f; side = 0f; turn = 0f }
@@ -107,7 +110,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
                 Engine.input(f, s, t, touchFocus || keyFocus || halfPress, touchHold || keyHold)
                 val step = Engine.step()
                 Engine.state(state)
-                camera = state[4]; owned = state[5]; phase = state[6]
+                camera = state[4]; owned = state[5]; phase = state[6]; mapOpen = state[10] != 0
                 while (true) { val p = Engine.sound(); if (p == 0) break; sounds.playPacked(p) }
                 fingers.values.toList().firstOrNull { it.role == Role.CAMERA && began - it.time > 350 }?.let { picker = true }
                 if (step == last) continue
@@ -140,6 +143,13 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
         ring(c, stickX, topY, smallR, dark, grey, line)
         p.color = light; val b = smallR * .13f; val bh = smallR * .42f
         c.drawRect(stickX - b * 2.4f, topY - bh, stickX - b * .7f, topY + bh, p); c.drawRect(stickX + b * .7f, topY - bh, stickX + b * 2.4f, topY + bh, p)
+        ring(c, stickX, mapY, smallR, dark, if (mapOpen) accent else grey, line)
+        p.style = Paint.Style.STROKE; p.strokeWidth = line * .9f; p.color = if (mapOpen) accent else light; tri.rewind()      // a folded map
+        val mw = smallR * .5f; val mh = smallR * .36f; val fold = smallR * .14f
+        for (i in 0..3) { val x = stickX - mw + i * mw * 2 / 3; val d = if (i % 2 == 0) -fold / 2 else fold / 2; if (i == 0) tri.moveTo(x, mapY - mh + d) else tri.lineTo(x, mapY - mh + d) }
+        for (i in 3 downTo 0) tri.lineTo(stickX - mw + i * mw * 2 / 3, mapY + mh + (if (i % 2 == 0) -fold / 2 else fold / 2)); tri.close(); c.drawPath(tri, p)
+        for (i in 1..2) { val x = stickX - mw + i * mw * 2 / 3; val d = if (i % 2 == 0) -fold / 2 else fold / 2; c.drawLine(x, mapY - mh + d, x, mapY + mh + d, p) }
+        p.style = Paint.Style.FILL
         ring(c, baseX, baseY, stickR, dark, grey, line)
         for (i in 0..3) { c.save(); c.rotate(i * 90f, baseX, baseY); tri.rewind(); val y = baseY - stickR * .84f; val a = stickR * .1f; tri.moveTo(baseX, y - a); tri.lineTo(baseX - a, y + a * .6f); tri.lineTo(baseX + a, y + a * .6f); tri.close(); p.color = grey; c.drawPath(tri, p); c.restore() }
         ring(c, baseX + knobX, baseY + knobY, stickR * .47f, Color.rgb(120, 60, 42), accent, line)
@@ -151,10 +161,10 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
             p.color = if (shutterDown) Color.rgb(190, 186, 178) else light; c.drawCircle(shutterX, shutterY, shutterR * (if (shutterDown) .7f else .78f), p)
         }
         val age = SystemClock.uptimeMillis() - firstPlay
-        if (age < 12000 && !paused && phase == 0) {
+        if (age < 12000 && !paused && phase == 0 && !mapOpen) {
             val a = (255 * min(1f, (12000 - age) / 1500f)).toInt()
             label(c, "MOVE", stickX, stickY + stickR * 1.25f, small, light, a)
-            label(c, "PAUSE", stickX, topY + smallR * 1.5f, small * .8f, light, a)
+            label(c, "PAUSE", stickX, topY + smallR * 1.5f, small * .8f, light, a); label(c, "MAP", stickX, mapY + smallR * 1.5f, small * .8f, light, a)
             if (!grip) { label(c, "SHUTTER", shutterX, shutterY + shutterR * 1.25f, small, light, a); label(c, "CAMERA", shutterX, topY + smallR * 1.5f, small * .8f, light, a) }
             p.color = Color.argb(a * 120 / 255, 0, 0, 0); val cy = picture.top + picture.height() * .2f
             c.drawRoundRect(picture.centerX() - h * .62f, cy - h * .075f, picture.centerX() + h * .62f, cy + h * .075f, h * .03f, h * .03f, p)
@@ -221,7 +231,9 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
                 for ((k, slot) in ORDER.withIndex()) if (kotlin.math.abs(y - pickY(k)) < h * .06f && x > w - bar * 1.9f && owned shr slot and 1 == 1) commands += { Engine.selectCamera(slot) }
                 picker = false; Role.MENU
             }
-            near(x, y, stickX, topY, smallR * 1.6f) -> Role.PAUSE
+            near(x, y, stickX, mapY, smallR * 1.35f) -> Role.MAP
+            near(x, y, stickX, topY, smallR * 1.35f) -> Role.PAUSE
+            mapOpen -> Role.CLOSE_MAP
             !grip && near(x, y, shutterX, topY, smallR * 1.6f) -> Role.CAMERA
             !grip && near(x, y, shutterX, shutterY, shutterR * 1.3f) -> Role.SHUTTER
             x < w * .42f -> Role.STICK
@@ -257,6 +269,8 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
             Role.STICK -> { baseX = stickX; baseY = stickY; knobX = 0f; knobY = 0f; synchronized(lock) { forward = 0f; side = 0f } }
             Role.SHUTTER -> { shutterDown = false; touchHold = false; photo { touchFocus = false } }
             Role.PAUSE -> if (near(x, y, stickX, topY, smallR * 2f)) pause()
+            Role.MAP -> commands += { Engine.map(-1) }
+            Role.CLOSE_MAP -> closeMap()
             Role.CAMERA -> if (!picker) commands += { Engine.nextCamera(1) }
             Role.MENU -> if (hypot(x - f.downX, y - f.downY) < h * .05f && (paused || phase != 0)) menuTap(x, y)
             Role.TURN -> {}
@@ -274,10 +288,12 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
         when (code) {
             KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP -> {
                 if (paused || phase != 0) return false
+                if (mapOpen) { if (first) closeMap(); return true }
                 if (first) { keyFocus = true; keyHold = true } else if (!down) { keyHold = false; photo { keyFocus = false } }
             }
             KeyEvent.KEYCODE_CAMERA -> {                                                   // full press
                 grip = true
+                if (mapOpen) { if (first) closeMap(); return true }
                 if (paused || phase != 0) { if (first) { if (phase != 0) again() else paused = false } } else if (first) { keyHold = true; if (camera != BURST) commands += { Engine.shoot() } } else if (!down) keyHold = false
             }
             KeyEvent.KEYCODE_FOCUS -> { grip = true; halfPress = down }                     // half press

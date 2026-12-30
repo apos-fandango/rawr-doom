@@ -34,3 +34,8 @@ sub('p_enemy.c','	if (!P_CheckSight (actor, player->mo))\n	    continue;		// out
 sub('p_enemy.c','    if (actor->reactiontime)\n	actor->reactiontime--;','    '+M+'if (rd_GivesUp(actor)) return;\n    if (actor->reactiontime)\n	actor->reactiontime--;')
 sub('p_enemy.c','int rd_Shy(mobj_t *actor);','int rd_Shy(mobj_t *actor); int rd_Notices(mobj_t *actor, mobj_t *player); int rd_GivesUp(mobj_t *actor);')
 sub('p_pspr.c','    P_NoiseAlert (player->mo, player->mo);','    '+M+'// photos no longer wake every dinosaur on the map')
+# --- third version: the map
+sub('p_tick.c','    if (paused)\n	return;','    if (paused || rd_MapOpen())   '+M+'// the game waits while you read the map\n	return;')
+sub('p_tick.c','#include "p_local.h"','#include "p_local.h"\n#include "../rawr/rd_game.h"')
+sub('r_bsp.c','    sub = &subsectors[num];','    '+M+'rd_SawPlace(num);\n    sub = &subsectors[num];')
+sub('r_bsp.c','#include "r_local.h"','#include "r_local.h"\n#include "../rawr/rd_game.h"')

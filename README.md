@@ -11,6 +11,7 @@ Early test version: one level (the jungle), two species (Rex and Trike), four ca
 - **Left thumb:** move. **Right thumb:** drag to turn.
 - **Goal:** find the wide lens, get through both gates and reach the boat. The last gate opens after 18 of the 24 dinosaurs.
 - **Shutter:** hold to focus (it beeps when sharp; the further away, the longer it takes), let go for the photo. A focused photo counts double. No frame around a dinosaur means it is too far away. With the burst camera, holding keeps shooting. The volume keys do the same.
+- **Map:** fills in as you explore; the game waits while it is open. Footprints are dinosaurs you have seen, slides are the ones you caught.
 - **Xiaomi 14 Ultra Photography Kit:** half press = focus, full press = photo, zoom lever = change camera.
 
 ## How it is made

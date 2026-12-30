@@ -82,6 +82,26 @@ for i in range(33,96):
     add(f'STCFN{i:03d}',g)
 for k,c,nm in(('rex','green','THMREX'),('trike','sand','THMTRI')):
     t=Image.new('RGBA',(21,19),(232,226,212,255)); f=np.asarray(T.sp(k,c,0).crop(T.THUMB[k]).resize((21,18),Image.BOX)).copy(); f[...,3]=(f[...,3]>110)*255; f=Image.fromarray(f); t.paste(f,(0,0),f); add(nm,t)
+# ---------------------------------------------------------------- the paper map and its marks
+yy_,xx_=np.mgrid[:168,:320]; pap=np.full((168,320,3),(228,206,160),float)+(T.smooth(320,176,16,51)[:168,:,None]-.5)*34+(T.smooth(320,176,8,52)[:168,:,None]-.5)*14+T.nz(9,168,320)
+edge=np.minimum(np.minimum(xx_-6,313-xx_),np.minimum(yy_-5,162-yy_))+(T.smooth(320,176,8,53)[:168]-.5)*7; pap-=np.clip(12-edge,0,12)[...,None]*np.array((4.2,5.4,6.4))
+for fx in(107,213): pap[:,fx]-=16; pap[:,fx+1]+=10
+pap[84]-=12; pap[85]+=8; wood=np.array((58,40,28))+T.nz(12,168,320)+(np.sin(yy_/2.3+T.smooth(320,176,16,54)[:168]*5)*6)[...,None]; pap=np.where((edge<0)[...,None],wood*(1-.35*((edge>-4)[...,None])),pap)
+im=Image.fromarray(np.clip(pap,0,255).astype(np.uint8)); tw=int(G.BF.getlength('THE JUNGLE')); m_=Image.new('L',(tw,11),0); ImageDraw.Draw(m_).text((0,0),'THE JUNGLE',255,font=G.BF); im.paste((84,54,32),(160-tw//2,9),m_)
+PX={'.':None,'k':(40,28,20),'w':(248,244,232),'g':(64,150,72),'G':(150,220,130),'o':(214,130,50),'O':(255,206,110),'r':(204,60,44),'b':(90,150,190),'y':(240,178,60),'s':(120,116,104),'S':(176,170,146)}
+def mark(n,rows): a=np.zeros((len(rows),len(rows[0]),4),np.uint8); [a.__setitem__((y,x),PX[ch]+(255,)) for y,r_ in enumerate(rows) for x,ch in enumerate(r_) if PX[ch]]; return Image.fromarray(a)
+foot=['.k...k...k.','kgk.kgk.kgk','kGk.kGk.kGk','kGgkkGkkgGk','.kGgkGkgGk.','..kGgGgGk..','..kgGGGgk..','...kGGGk...','...kgGgk...','....kkk....']
+MK={'MKFOOTR':foot,'MKFOOTT':[r_.replace('g','o').replace('G','O') for r_ in foot],'MKSLIDE':['kkkkkkkk','kwwwwwwk','kwbbbbwk','kwbGGbwk','kwgGGgwk','kwwwwwwk','kkkkkkkk'],
+ 'MKFILM':['.kkkk.','kyyyyk','krrrrk','kyyyyk','.kkkk.'],'MKBATT':['.kk.','kwwk','kGGk','kggk','kggk','kkkk'],'MKLENS':['.kkkkk.','kyyyyyk','kbbwbbk','kbbbbbk','.kkkkk.'],
+ 'MKBOAT':['......k......','.....kwk.....','.....kwwk....','.....kwwwk...','.....kkkkk...','kkkkkkkkkkkkk','kwwwwwwwwwwwk','.krrrrrrrrrk.','..kkkkkkkkk..'],
+ 'MKGATE1':['kkkkkkkkkkk','kSSSSSSSSSk','kSSkkkkkSSk','kSkbbwbbkSk','kSkbbbbbkSk','kSkbbbbbkSk','kSSkkkkkSSk','kSSSSSSSSSk','kSSSSSSSSSk','kkkkkkkkkkk'],
+ 'MKGATE2':['kkkkkkkkkkk','kSSSSSSSSSk','kSkkkkkkkSk','kSkwkwkwkSk','kSkoooookSk','kSkoooookSk','kSkwkwkwkSk','kSkkkkkkkSk','kSSSSSSSSSk','kkkkkkkkkkk'],
+ 'MKGATEO':['kkkkkkkkkkk','kSkkkkkkkSk','kSk.....kSk','kSk.....kSk','kSk.....kSk','kSk.....kSk','kSk.....kSk','kSk.....kSk','kSk.....kSk','kkk.....kkk']}
+lx=30
+for k_,word in(('MKFOOTR','SEEN'),('MKSLIDE','CAUGHT'),('MKGATE1','GATE'),('MKFILM','FILM'),('MKBATT','BATTERY')):
+    i_=mark(k_,MK[k_]); im.paste(i_,(lx,154-i_.height//2),i_); lx+=i_.width+3; tw=int(G.BF.getlength(word)); m_=Image.new('L',(tw,11),0); ImageDraw.Draw(m_).text((0,0),word,255,font=G.BF); im.paste((84,54,32),(lx,149),m_); lx+=tw+7
+print('legend ends at',lx); add('MAPPAPER',im)
+for k_,v_ in MK.items(): add(k_,mark(k_,v_))
 # ---------------------------------------------------------------- walls, floors, sky
 two=lambda a,b:np.concatenate([a,b],1)
 stone=T.leafwall(8,False,True); inner=stone.copy()
@@ -117,9 +137,9 @@ FLAT={'GRASS':T.grass(0),'DIRT':np.full((64,64,3),(138,104,64),float)+T.nz(34)+(
 # ---------------------------------------------------------------- one palette for the level
 tiles=[Image.fromarray(np.clip(TEX[k],0,255).astype(np.uint8)) for k in('LEAF','LEAFR','SLAB','GATE1','GATE2','SKY1')]+[Image.fromarray(np.clip(v,0,255).astype(np.uint8)) for k,v in FLAT.items() if k!='F_SKY1']
 px=[np.asarray(t).reshape(-1,3) for t in tiles]
-grp={'d1':'DREX','d2':'DTRI','cam':'CAM','hud':('ST','BIG','SML','THM'),'it':('FILM','FBOX','BAT','LENS','MOTR','NEST','BOAT'),'veg':('PALM','FERN')}
+grp={'map':'MAPP','d1':'DREX','d2':'DTRI','cam':'CAM','hud':('ST','BIG','SML','THM'),'it':('FILM','FBOX','BAT','LENS','MOTR','NEST','BOAT'),'veg':('PALM','FERN')}
 for k,p in grp.items(): px.append(np.concatenate([a[a[...,3]>127][:,:3] for n,(a,_,_) in art.items() if n.startswith(p)]))
-smp=np.concatenate([q[rng.integers(0,len(q),m)] for q,m in zip(px,[9000,7000,6000,2500,2500,15000]+[5500]*4+[1500]*(len(tiles)-10)+[17000,14000,8000,9000,9000,9000])])
+smp=np.concatenate([q[rng.integers(0,len(q),m)] for q,m in zip(px,[9000,7000,6000,2500,2500,15000]+[5500]*4+[1500]*(len(tiles)-10)+[5000,17000,14000,8000,9000,9000,9000])])
 q=Image.fromarray(smp[:len(smp)//256*256].reshape(-1,256,3).astype(np.uint8)).quantize(246,method=Image.Quantize.MEDIANCUT,kmeans=6,dither=0)
 pal=np.array(q.getpalette()[:246*3]).reshape(-1,3); pal=pal[np.argsort(pal@np.array((.3,.59,.11)))]
 fixed=np.array([(0,0,0),(255,122,80),(110,236,120),(255,255,255),(86,196,92),(230,170,50),(214,60,40),(12,12,14),(240,238,232)])
@@ -151,6 +171,8 @@ def patch(a,lo,to):
         off.append(base+memo[c])
     return struct.pack('<4h',w,h,lo,to)+struct.pack(f'<{w}i',*off)+cols
 # ---------------------------------------------------------------- the jungle level
+# The level has its own dice, so changing a picture never moves a wall or a palm (this is the level as played on Dec 30, 2026).
+rng=np.random.default_rng(); rng.bit_generator.state={'bit_generator': 'PCG64', 'state': {'state': 208026945677004449915803405425598666985, 'inc': 207986613836325071356495603179038742605}, 'has_uint32': 0, 'uinteger': 3682208729}
 C=64; GW,GH=60,50; g=np.full((GH,GW),'#')
 yy,xx=np.mgrid[:GH,:GW]
 def blob(cx,cy,rx,ry,ch,only=None):

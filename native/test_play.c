@@ -40,6 +40,7 @@ int main(int c,char**v){ FILE*f=fopen(v[2],"r"); if(!f||fscanf(f,"%d %d %d\n",&W
     else rd_Input(fabsf(d)<60?1.f:.2f, stuck>0?(stuck--,(t/70%2?.9f:-.9f)):0, turn, 0, 0);
     if(s.film==0&&s.camera!=0) rd_SelectCamera(0); if(s.film>3&&s.camera==0) rd_SelectCamera(1);
     int q; while((q=rd_Frame())==last); last=q; if(c>4&&t%atoi(v[4])==0) save(v[3],t);
+    if(c>4&&s.caught!=o.caught&&(s.caught==2||s.caught==9||s.caught==18||s.caught==24)){ rd_ToggleMap(1); for(int k=0;k<4;k++){ int l=gametic; while(rd_Frame()==l); } save(v[3],90000+s.caught); rd_ToggleMap(0); }
     if(s.caught!=o.caught||s.state!=o.state||s.owned!=o.owned) printf("t=%ds caught %d/%d battery %d film %d camera %d owned %x state %d photos %d at %.0f,%.0f\n",s.seconds,s.caught,s.total,s.battery,s.film,s.camera,s.owned,s.state,s.photos,mx,my);
     o=s; if(s.state){ if(c>4) save(v[3],99999); break; } }
   for(thinker_t*th=thinkercap.next;th!=&thinkercap;th=th->next) if(th->function.acp1==(actionf_p1)P_MobjThinker){ mobj_t*m=(mobj_t*)th; if((m->flags&MF_COUNTKILL)&&m->health>0) printf("left: %s at %.1f,%.1f\n",m->type==MT_SHOTGUY?"trike":"rex",(m->x>>16)/64.+W/2.,(m->y>>16)/64.+H/2.); }

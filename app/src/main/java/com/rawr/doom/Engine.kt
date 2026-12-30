@@ -15,6 +15,8 @@ object Engine {
     external fun shoot()
     external fun nextCamera(direction: Int)
     external fun selectCamera(slot: Int)
+    /** 1 opens the map, 0 closes it, -1 switches. */
+    external fun map(open: Int)
     external fun restart()
     external fun step(): Int
     external fun draw(bitmap: Bitmap)

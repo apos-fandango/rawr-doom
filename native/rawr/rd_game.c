@@ -36,6 +36,7 @@ boolean P_CheckMeleeRange(mobj_t *actor);
 #define DEG(a) ((a) * (180.0 / 2147483648.0))      // signed angle_t to degrees
 static float in_fwd, in_side, in_turn; static int in_focus, in_hold, in_shoot, in_weapon = -1;
 static int flash, review, locktics, photos, caught_n, wontics; static unsigned char caught[32];
+static fixed_t caught_x[32], caught_y[32]; static int map_on, map_new;
 static mobj_t *locked; static int bump_until, gates, saidtic;
 #define NEED 18                                              // dinosaurs for the last gate; also in tools/build_wad.py
 static void (*error_fn)(const char *);
@@ -49,7 +50,7 @@ void rd_Sound(int sfx, int volume, int sep)
     int id = 0;
     switch (sfx) {
     case sfx_posit1: id = RD_SND_RAWR1; break; case sfx_posit2: id = RD_SND_RAWR2; break; case sfx_posit3: id = RD_SND_RAWR3; break;
-    case sfx_bgsit1: id = RD_SND_TRIKE1; break; case sfx_bgsit2: id = RD_SND_TRIKE2; break;
+    case sfx_bgsit1: id = (leveltime / 7) & 1 ? RD_SND_RAWR4 : RD_SND_TRIKE1; break; case sfx_bgsit2: id = RD_SND_TRIKE2; break;
     case sfx_posact: id = RD_SND_RAWR2; volume /= 2; break; case sfx_bgact: id = RD_SND_TRIKE2; volume /= 2; break;
     case sfx_doropn: case sfx_bdopn: id = RD_SND_GATE; break;
     case sfx_itemup: case sfx_wpnup: id = RD_SND_PICKUP; break;
@@ -95,6 +96,7 @@ void rd_NextCamera(int dir)
 void rd_BuildTiccmd(ticcmd_t *cmd)
 {
     player_t *p = &players[consoleplayer]; mobj_t *me = p->mo; double turn = in_turn; in_turn = 0;
+    if (map_on) { in_shoot = 0; in_weapon = -1; return; }
     if (gamestate != GS_LEVEL || !me || p->playerstate != PST_LIVE || wontics) { locked = NULL; return; }
     double slow = in_focus ? .5 : 1.0; mobj_t *t = NULL;
     if (in_focus) {
@@ -165,7 +167,7 @@ void A_RdBump(mobj_t *a)
 }
 void A_RdCaught(mobj_t *a)
 {
-    if (caught_n < 32) caught[caught_n++] = a->type == MT_SHOTGUY;
+    if (caught_n < 32) { caught_x[caught_n] = a->x; caught_y[caught_n] = a->y; caught[caught_n++] = a->type == MT_SHOTGUY; }
     snd(RD_SND_CAUGHT, 8, 128); a->flags |= MF_NOGRAVITY;
 }
 static void st(int s, int sprite, int frame, int tics, actionf_v act, int next) { states[s].sprite = sprite; states[s].frame = frame; states[s].tics = tics; states[s].action.acv = act; states[s].nextstate = next; }
@@ -213,10 +215,12 @@ static void blit(patch_t *p, int x, int y, int bottom)
 }
 static void pic(const char *n, int x, int y) { blit(W_CacheLumpName((char *)n, PU_CACHE), x, y, 200); }
 static void px(int x, int y, int c, int x0, int y0, int x1, int y1) { if (x >= x0 && x < x1 && y >= y0 && y < y1 && y < 168) I_VideoBuffer[y * 320 + x] = c; }
+static void show_map(player_t *p);
 static byte scene[320 * 168], shot[90 * 48];
 void rd_DrawCamera(void)
 {
     player_t *p = &players[consoleplayer]; pspdef_t *w = &p->psprites[ps_weapon];
+    if (map_on && p->mo) { show_map(p); return; }
     if (!p->mo || p->playerstate != PST_LIVE || !w->state) return;
     static const struct { const char *lump; int lx, ly, lw, lh, cw, ch; } cam[4] = {
         { "CAMPHON", 35, 50, 90, 48, 120, 64 }, { "CAMNORM", 50, 64, 70, 44, 104, 65 }, { "CAMWIDE", 50, 64, 70, 44, 264, 166 }, { "CAMBRST", 50, 64, 70, 44, 104, 65 } };
@@ -256,6 +260,93 @@ static int num(const char *f, int v, int x, int y, int adv, int digits)
 {
     char b[12], n[12]; snprintf(b, sizeof b, digits == 2 ? "%02d" : "%d", v); for (char *c = b; *c; c++) { snprintf(n, sizeof n, f, *c - '0'); pic(n, x, y); x += adv; } return x;
 }
+// ------------------------------------------------------------------ the map: shows the places you have seen
+#define MF_RDSEEN 0x40000000                                    // this dinosaur has been in view
+static byte seen[4096], mapimg[320 * 168]; static double map_s, map_x, map_y;   // scale (pixels per unit) and the world point in the middle
+#define MAPCX 160
+#define MAPCY 84
+int rd_MapOpen(void) { return map_on; }
+void rd_ToggleMap(int o)
+{
+    player_t *p = &players[consoleplayer]; int want = o < 0 ? !map_on : o; if (want == map_on || !p->mo || p->playerstate != PST_LIVE || wontics) return;
+    map_on = want; map_new = 1; in_shoot = 0; snd(RD_SND_PAPER, 7, 128);
+}
+void rd_SawPlace(int n)
+{
+    subsector_t *s = &subsectors[n]; vertex_t *v = segs[s->firstline].v1; mobj_t *me = players[consoleplayer].mo;
+    if (!map_on && me && n < 4096 && hypot((v->x - me->x) / 65536.0, (v->y - me->y) / 65536.0) < 1000) seen[n] = 1;
+}
+static void look_around(player_t *p)
+{
+    if (!p->mo || leveltime % 7) return;
+    for (thinker_t *th = thinkercap.next; th != &thinkercap; th = th->next) if (is_dino(th)) { mobj_t *m = (mobj_t *)th; if (!(m->flags & MF_RDSEEN) && dist_u(p->mo, m) < 900 && fabs(diff_deg(p->mo, m)) < 45 && P_CheckSight(p->mo, m)) m->flags |= MF_RDSEEN; }
+}
+static int mx(fixed_t x) { return (int)floor(MAPCX + (x / 65536.0 - map_x) * map_s); }
+static int my(fixed_t y) { return (int)floor(MAPCY - (y / 65536.0 - map_y) * map_s); }
+static void dot(int x, int y, int c) { if (x >= 18 && x < 302 && y >= 21 && y < 148) mapimg[y * 320 + x] = c; }
+static void stroke(int x0, int y0, int x1, int y1, int c, int fat)
+{
+    int n = abs(x1 - x0) > abs(y1 - y0) ? abs(x1 - x0) : abs(y1 - y0); if (!n) n = 1;
+    for (int i = 0; i <= n; i++) { int x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; dot(x, y, c); if (fat) { dot(x + 1, y, c); dot(x, y + 1, c); } }
+}
+static int place_seen(fixed_t x, fixed_t y) { int n = R_PointInSubsector(x, y) - subsectors; return n < 4096 && seen[n]; }
+static void icon(const char *n, int x, int y) { patch_t *p = W_CacheLumpName((char *)n, PU_CACHE); blit(p, x - SHORT(p->width) / 2, y - SHORT(p->height) / 2, 168); }
+static byte ink[8];                                             // map colours, looked up once in the palette
+static byte nearest(int r, int g, int b) { byte *p = W_CacheLumpName("PLAYPAL", PU_CACHE); int best = 0, bd = 1 << 30; for (int i = 0; i < 256; i++) { int a = p[i * 3] - r, c = p[i * 3 + 1] - g, d = p[i * 3 + 2] - b, e = a * a + c * c + d * d; if (e < bd) { bd = e; best = i; } } return best; }
+static int by_int(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }
+static void draw_paper_map(void)
+{
+    static const byte rgb[8][3] = { { 70, 46, 28 }, { 128, 164, 88 }, { 176, 132, 84 }, { 96, 168, 176 }, { 164, 154, 124 }, { 236, 214, 158 }, { 112, 82, 52 }, { 98, 138, 66 } };
+    for (int i = 0; i < 8; i++) ink[i] = nearest(rgb[i][0], rgb[i][1], rgb[i][2]);
+    blit(W_CacheLumpName("MAPPAPER", PU_CACHE), 0, 0, 168);
+    double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;            // fit what has been seen
+    for (int i = 0; i < numsubsectors; i++) if (seen[i]) for (int k = 0; k < subsectors[i].numlines; k++) { vertex_t *v = segs[subsectors[i].firstline + k].v1; double x = v->x / 65536.0, y = v->y / 65536.0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    map_x = (x0 + x1) / 2; map_y = (y0 + y1) / 2; double w = x1 - x0 + 120, h = y1 - y0 + 120; if (w < 1500) w = 1500; if (h < 800) h = 800; map_s = 276 / w < 120 / h ? 276 / w : 120 / h;
+    memcpy(mapimg, I_VideoBuffer, sizeof mapimg);
+    static int cross[256]; static int flats[6]; static const char *names[6] = { "GRASS", "DIRT", "FWATER1", "SLABF", "SAND", "FWATER1" }; for (int i = 0; i < 6; i++) flats[i] = R_FlatNumForName((char *)names[i]);
+    for (int y = 21; y < 148; y++) {                            // the ground, row by row between the outer walls
+        double wy = map_y - (y + .5 - MAPCY) / map_s; int n = 0;
+        for (int i = 0; i < numlines && n < 256; i++) { line_t *l = &lines[i]; if (l->backsector) continue; double a = l->v1->y / 65536.0, b = l->v2->y / 65536.0; if ((a <= wy) == (b <= wy)) continue; double x = l->v1->x / 65536.0 + (wy - a) / (b - a) * (l->v2->x - l->v1->x) / 65536.0; cross[n++] = (int)floor(MAPCX + (x - map_x) * map_s + .5); }
+        qsort(cross, n, sizeof *cross, by_int);
+        for (int k = 0; k + 1 < n; k += 2) for (int x = cross[k]; x < cross[k + 1]; x++) {
+            if (x < 18 || x >= 302) continue;
+            subsector_t *s = R_PointInSubsector((fixed_t)((map_x + (x + .5 - MAPCX) / map_s) * 65536), (fixed_t)(wy * 65536)); int num = s - subsectors; if (num >= 4096 || !seen[num]) continue;
+            int f = s->sector->floorpic, c = f == flats[1] ? ink[2] : f == flats[3] ? ink[4] : f == flats[4] ? ink[5] : f == flats[0] ? (s->sector->floorheight > 0 ? ink[7] : ink[1]) : ink[3];
+            if (c == ink[1] && (x * 7 + y * 13) % 29 == 0) c = ink[7];
+            if (c == ink[3] && y % 4 == 0 && (x + y / 4 * 3) % 7 < 3) c = 8;
+            mapimg[y * 320 + x] = c;
+        }
+    }
+    for (int i = 0; i < numlines; i++) {
+        line_t *l = &lines[i]; if (!(l->flags & ML_MAPPED)) continue;
+        double dx = l->dx / 65536.0, dy = l->dy / 65536.0, len = hypot(dx, dy) + .01, cx = l->v1->x / 65536.0 + dx / 2, cy = l->v1->y / 65536.0 + dy / 2;   // only next to ground you have seen
+        if (!place_seen((fixed_t)((cx + dy / len * 10) * 65536), (fixed_t)((cy - dx / len * 10) * 65536)) && (!l->backsector || !place_seen((fixed_t)((cx - dy / len * 10) * 65536), (fixed_t)((cy + dx / len * 10) * 65536)))) continue;
+        int x = mx(l->v1->x), y = my(l->v1->y), X = mx(l->v2->x), Y = my(l->v2->y);
+        if (!l->backsector) stroke(x, y, X, Y, ink[0], 1);
+        else if (l->frontsector->floorheight != l->backsector->floorheight && l->frontsector->floorpic == l->backsector->floorpic) stroke(x, y, X, Y, ink[6], 0);
+    }
+    memcpy(I_VideoBuffer, mapimg, sizeof mapimg);
+    for (thinker_t *th = thinkercap.next; th != &thinkercap; th = th->next) {
+        if (th->function.acp1 != (actionf_p1)P_MobjThinker) continue;
+        mobj_t *m = (mobj_t *)th; const char *n = NULL;
+        if (is_dino(th)) { if (m->flags & MF_RDSEEN) n = m->type == MT_SHOTGUY ? "MKFOOTT" : "MKFOOTR"; }
+        else if (place_seen(m->x, m->y)) { if (m->sprite == SPR_COL1) n = "MKBOAT"; else if (m->sprite == SPR_CLIP || m->sprite == SPR_AMMO) n = "MKFILM"; else if (m->sprite == SPR_STIM || m->sprite == SPR_MEDI) n = "MKBATT"; else if (m->sprite == SPR_SHOT || m->sprite == SPR_MGUN) n = "MKLENS"; }
+        if (n) icon(n, mx(m->x), my(m->y));
+    }
+    for (int i = 0; i < caught_n; i++) icon("MKSLIDE", mx(caught_x[i]), my(caught_y[i]));
+    for (int i = 0; i < numsectors; i++) if ((sectors[i].tag == 1 || sectors[i].tag == 2) && place_seen(sectors[i].soundorg.x, sectors[i].soundorg.y)) icon(gates & sectors[i].tag ? "MKGATEO" : sectors[i].tag == 1 ? "MKGATE1" : "MKGATE2", mx(sectors[i].soundorg.x), my(sectors[i].soundorg.y));
+    memcpy(mapimg, I_VideoBuffer, sizeof mapimg);
+}
+static void show_map(player_t *p)
+{
+    if (map_new) { draw_paper_map(); map_new = 0; } else memcpy(I_VideoBuffer, mapimg, sizeof mapimg);
+    double a = (double)p->mo->angle * M_PI / 2147483648.0, x = mx(p->mo->x), y = my(p->mo->y); int c = gametic / 9 & 1 ? 6 : 3;   // you: an arrow that blinks
+    for (int j = -6; j <= 6; j++) for (int i = -6; i <= 6; i++) {
+        double f = i * cos(a) - j * sin(a), s = fabs(i * sin(a) + j * cos(a)); int in = f > -4 && f < 5.5 && s < (5.5 - f) * .45, rim = f > -5 && f < 7 && s < (7 - f) * .5 + .3;
+        int X = (int)x + i, Y = (int)y + j; if (rim && X > 0 && X < 320 && Y > 0 && Y < 168) I_VideoBuffer[Y * 320 + X] = in ? c : 7;
+    }
+}
+
 // ------------------------------------------------------------------ gates and the way out
 static void say(char *s) { if (leveltime - saidtic < 70 && saidtic) return; saidtic = leveltime; players[consoleplayer].message = s; snd(RD_SND_EMPTY, 6, 128); }
 static void check_gates(player_t *p)
@@ -282,9 +373,11 @@ void ST_Start(void) { flash = review = 0; pal_now = -1; }
 boolean ST_Responder(event_t *ev) { return false; }
 void ST_Ticker(void)
 {
-    if (leveltime == 1) { caught_n = photos = wontics = bump_until = gates = saidtic = 0; locked = NULL; }
+    if (leveltime == 1) { caught_n = photos = wontics = bump_until = gates = saidtic = map_on = 0; memset(seen, 0, sizeof seen); locked = NULL; }
     if (flash > 0) flash--; if (review > 0) review--;
+    if (map_on) return;
     if (wontics) wontics++; else check_gates(&players[consoleplayer]);
+    look_around(&players[consoleplayer]);
 }
 void ST_Drawer(boolean full, boolean refresh)
 {
@@ -306,9 +399,9 @@ void rd_GetState(rd_state_t *s)
     s->caught = caught_n; s->total = totalkills; s->battery = p->health; s->film = p->ammo[am_clip]; s->seconds = leveltime / TICRATE; s->photos = photos; s->locked = sharp();
     int cur = p->pendingweapon != wp_nochange ? p->pendingweapon : p->readyweapon;
     for (int i = 0; i < 4; i++) { if (p->weaponowned[slots[i]]) s->owned |= 1 << i; if (slots[i] == cur) s->camera = i; }
-    s->state = p->playerstate != PST_LIVE ? 1 : wontics > 20 ? 2 : 0; s->x = p->mo->x >> 16; s->y = p->mo->y >> 16; s->angle = (int)DEG((double)(int)p->mo->angle);
+    s->map = map_on; s->state = p->playerstate != PST_LIVE ? 1 : wontics > 20 ? 2 : 0; s->x = p->mo->x >> 16; s->y = p->mo->y >> 16; s->angle = (int)DEG((double)(int)p->mo->angle);
 }
-void rd_Restart(void) { G_DeferedInitNew(sk_medium, 1, 1); }
+void rd_Restart(void) { map_on = 0; G_DeferedInitNew(sk_medium, 1, 1); }
 void rd_Start(const char *wad)
 {
     static char path[1024]; static char *argv[] = { "rawrdoom", "-iwad", path, "-warp", "1", "1", "-skill", "3", "-nogui", NULL }; static int started;

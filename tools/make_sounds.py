@@ -45,7 +45,7 @@ CAND={1:voice(.72,[(0,250),(.3,430),(.6,400),(1,230)],RAWR,EN,1.32,.30),
  2:voice(.60,[(0,170),(.25,210),(.45,480),(.7,520),(1,330)],RAWR,EN,1.42,.45,.12),
  3:voice(.95,[(0,190),(.3,320),(.6,290),(1,140)],RAWR,EN,1.18,.62,.16,2.2),
  4:voice(1.25,[(0,95),(.3,165),(.6,150),(1,75)],RAWR,EN,.92,.55,.18,2.4,.32)}
-save('rawr1',CAND[1],.85); save('rawr2',CAND[2],.8); save('rawr3',CAND[3],.9)
+save('rawr1',CAND[1],.85); save('rawr2',CAND[2],.8); save('rawr3',CAND[3],.9); save('rawr4',CAND[4],.9)
 MOO=[(0,(300,850,2100)),(.3,(560,1000,2300)),(.7,(480,900,2200)),(1,(300,800,2100))]
 save('trike1',voice(1.05,[(0,120),(.25,185),(.7,170),(1,105)],MOO,EN,1.0,.5,.12,2.0,.28,3),.9); save('trike2',voice(.55,[(0,150),(.4,235),(1,160)],MOO,EN,1.08,.4,.12,1.8,.2,4),.8)
 def tone(f,d,dec=.12,h=.3): t=t_(d); return (np.sin(2*np.pi*f*t)+h*np.sin(4*np.pi*f*t))*np.exp(-t/dec)*np.minimum(1,t/.004)
@@ -54,6 +54,7 @@ save('pickup',mix(.3,(0,tone(660,.12,.06)),(.08,tone(990,.2,.08))),.55); save('e
 t=t_(.3); save('bump',lp(np.sin(2*np.pi*np.cumsum(np.interp(t,[0,.05,.3],[190,90,150]))/SR)*np.exp(-t/.09)+rng.standard_normal(len(t))*.25*np.exp(-t/.02),900),.8)
 save('won',mix(1.6,*[(i*.14,tone(f,.9,.3)) for i,f in enumerate((523,659,784,1047))],(.62,tone(1319,.9,.35)),(.62,tone(1568,.9,.35)*.7)),.65)
 g=t_(1.4); grind=lp(rng.standard_normal(len(g)),420)*(.6+.4*np.abs(np.sin(2*np.pi*5*g)))*np.interp(g,[0,.1,1.2,1.4],[0,1,1,0]); save('gate',mix(1.6,(0,n1(grind)),(1.25,n1(click(.2,110,.05))*1.0)),.8)
+p_=t_(.34); rust=rng.standard_normal(len(p_))*np.interp(p_,[0,.03,.09,.14,.22,.34],[0,1,.25,.8,.3,0])*(.5+.5*np.abs(lp(rng.standard_normal(len(p_)),60))*6); save('paper',rust-lp(rust,1400),.4)
 save('lock',mix(.2,(0,tone(2093,.05,.05,.1)),(.09,tone(2093,.07,.05,.1))),.35)
 
 if len(sys.argv)>2:                                             # a listening file: 1 to 4 beeps, then that voice twice

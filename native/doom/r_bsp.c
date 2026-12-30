@@ -34,6 +34,7 @@
 #include "r_state.h"
 
 //#include "r_local.h"
+#include "../rawr/rd_game.h"
 
 
 
@@ -501,6 +502,7 @@ void R_Subsector (int num)
 #endif
 
     sscount++;
+    /* RAWR */ rd_SawPlace(num);
     sub = &subsectors[num];
     frontsector = sub->sector;
     count = sub->numlines;

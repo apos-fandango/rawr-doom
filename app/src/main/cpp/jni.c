@@ -36,6 +36,7 @@ JNIEXPORT void JNICALL FN(input)(JNIEnv *e, jobject o, jfloat f, jfloat s, jfloa
 JNIEXPORT void JNICALL FN(shoot)(JNIEnv *e, jobject o) { rd_Shoot(); }
 JNIEXPORT void JNICALL FN(nextCamera)(JNIEnv *e, jobject o, jint d) { rd_NextCamera(d); }
 JNIEXPORT void JNICALL FN(selectCamera)(JNIEnv *e, jobject o, jint s) { rd_SelectCamera(s); }
+JNIEXPORT void JNICALL FN(map)(JNIEnv *e, jobject o, jint open) { rd_ToggleMap(open); }
 JNIEXPORT void JNICALL FN(restart)(JNIEnv *e, jobject o) { rd_Restart(); }
 JNIEXPORT jint JNICALL FN(step)(JNIEnv *e, jobject o) { return rd_Frame(); }
 JNIEXPORT void JNICALL FN(draw)(JNIEnv *e, jobject o, jobject bmp)
@@ -46,7 +47,7 @@ JNIEXPORT void JNICALL FN(draw)(JNIEnv *e, jobject o, jobject bmp)
 }
 JNIEXPORT void JNICALL FN(state)(JNIEnv *e, jobject o, jintArray a)
 {
-    rd_state_t s; rd_GetState(&s); jint v[10] = { s.caught, s.total, s.battery, s.film, s.camera, s.owned, s.state, s.seconds, s.locked, s.photos }; (*e)->SetIntArrayRegion(e, a, 0, 10, v);
+    rd_state_t s; rd_GetState(&s); jint v[11] = { s.caught, s.total, s.battery, s.film, s.camera, s.owned, s.state, s.seconds, s.locked, s.photos, s.map }; (*e)->SetIntArrayRegion(e, a, 0, 11, v);
 }
 // 0 = nothing, else id | volume << 8 | left-right << 16
 JNIEXPORT jint JNICALL FN(sound)(JNIEnv *e, jobject o) { int v = 0, s = 0, id = rd_PollSound(&v, &s); return id ? id | (v & 255) << 8 | (s & 255) << 16 : 0; }
