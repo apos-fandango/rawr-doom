@@ -17,6 +17,7 @@ adb shell input swipe $((W*6/10)) $((H/2)) $((W*7/10)) $((H/2)) 400; sleep 1; sh
 adb shell input swipe $((W/14)) $((H*72/100)) $((W/14)) $((H*50/100)) 2500; shot 07_moved
 adb shell input tap $((W*93/100)) $((H*72/100)); sleep 1; shot 08_shutter
 adb shell input tap $((W/14)) $((H*385/1000)); sleep 1; shot 09_map; adb shell input tap $((W/2)) $((H/2)); sleep 1; shot 10_map_closed
+key 130; shot 10b_map_by_record; key 130; shot 10c_closed_by_record
 adb shell input swipe $((W*93/100)) $((H*14/100)) $((W*93/100)) $((H*14/100)) 900; sleep 1; shot 11_cameras
 key 141; shot 12_all_cameras; adb shell input tap $((W/2)) $((H*95/100)); sleep 1
 adb shell input tap $((W/14)) $((H*14/100)); sleep 1; shot 13_pause
