@@ -10,12 +10,12 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugJniLibFolders
 > Task :app:mergeDebugArtProfile
-> Task :app:desugarDebugFileDependencies
 > Task :app:mergeDebugNativeLibs
+> Task :app:desugarDebugFileDependencies
 > Task :app:buildKotlinToolingMetadata
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :app:checkDebugAarMetadata
 > Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
@@ -28,21 +28,21 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:processDebugMainManifest
 > Task :app:mergeDebugNativeDebugMetadata
 > Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
 > Task :app:mergeDebugStartupProfile
 > Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugShaders
-> Task :app:processDebugManifestForPackage
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
-> Task :app:extractDebugVersionControlInfo
 > Task :app:processDebugResources
-> Task :app:extractProguardFiles
 > Task :app:compressDebugAssets
+> Task :app:extractDebugVersionControlInfo
+> Task :app:extractProguardFiles
 > Task :app:collectDebugDependencies
-> Task :app:sdkDebugDependencyData
 > Task :app:optimizeDebugResources
+> Task :app:sdkDebugDependencyData
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
@@ -55,9 +55,9 @@ w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
 > Task :app:generateDebugLintVitalReportModel
-> Task :app:processDebugJavaRes
 > Task :app:mergeDexDebug
 > Task :app:compileDebugArtProfile
+> Task :app:processDebugJavaRes
 > Task :app:mergeDebugJavaResource
 > Task :app:lintVitalAnalyzeDebug
 > Task :app:lintVitalReportDebug
@@ -65,9 +65,9 @@ w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798661933971.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798662389933.json
 
-BUILD SUCCESSFUL in 46s
+BUILD SUCCESSFUL in 33s
 51 actionable tasks: 51 executed
--rw-r--r-- 1 runner runner 4548207 Dec 30 20:19 rawr-doom.apk
-0f628c83e767ec67d8af9b4b85b7f6c95d8c49d398e2ebb60c126ca7e971339e  rawr-doom.apk
+-rw-r--r-- 1 runner runner 4548207 Dec 30 20:27 rawr-doom.apk
+6ece536c169593ea5531524a79b4da3a005603f6c8a4cbc7ee55c91405958ea6  rawr-doom.apk
