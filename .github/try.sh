@@ -8,8 +8,8 @@ adb shell pm grant com.rawr.doom android.permission.CAMERA
 adb shell settings put secure immersive_mode_confirmations confirmed   # hides a system message that takes the first tap
 adb logcat -c
 adb shell am start -W -n com.rawr.doom/.IntroActivity
-sleep 3; shot 01_walk; sleep 2; shot 02_roar; sleep 2; shot 03_focus
-key 27; shot 04_photo; sleep 12; shot 05_jungle
+sleep 3; shot 01_walk; sleep 1; shot 02_focus
+key 27 0; shot 03_photo; sleep 12; shot 05_jungle
 S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); H=${S%x*}; W=${S#*x}; echo "$W x $H"
 # a place in the game: x in thousandths of the height from the middle, y in thousandths of the height
 tap() { adb shell input tap $((W/2 + H*$1/1000)) $((H*$2/1000)); sleep "${3:-1}"; }
