@@ -14,8 +14,8 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:desugarDebugFileDependencies
 > Task :app:buildKotlinToolingMetadata
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :app:checkDebugAarMetadata
 > Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
@@ -24,21 +24,21 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
 > Task :app:extractDebugNativeSymbolTables
-> Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
+> Task :app:parseDebugLocalResources
 > Task :app:mergeDebugNativeDebugMetadata
 > Task :app:processDebugManifest
-> Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
-> Task :app:mergeDebugStartupProfile
 > Task :app:checkDebugDuplicateClasses
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugStartupProfile
 > Task :app:mergeDebugShaders
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
-> Task :app:compressDebugAssets
 > Task :app:processDebugResources
 > Task :app:extractDebugVersionControlInfo
+> Task :app:compressDebugAssets
 > Task :app:extractProguardFiles
 > Task :app:collectDebugDependencies
 > Task :app:sdkDebugDependencyData
@@ -65,9 +65,9 @@ w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798666418491.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798666519751.json
 
-BUILD SUCCESSFUL in 55s
+BUILD SUCCESSFUL in 39s
 51 actionable tasks: 51 executed
--rw-r--r-- 1 runner runner 4547007 Dec 30 21:34 rawr-doom.apk
-a571d34185836c469cfb741a5ec59f8def71fe70412f458f092db8ca0d9973ff  rawr-doom.apk
+-rw-r--r-- 1 runner runner 4547007 Dec 30 21:35 rawr-doom.apk
+c1ba84b4570414a66ec018fa70ab14fd09dc54c1f8b1bb4ba674ad188c6792ed  rawr-doom.apk
