@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""One-time changes made to doomgeneric (e257a09) for Rawr Doom. Kept as a record: native/doom already has them applied."""
+import re,sys,os
+D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'doom')
+def sub(f,a,b,n=1):
+    p=f'{D}/{f}'; s=open(p,encoding='latin-1').read(); assert a in s,(f,a); open(p,'w',encoding='latin-1').write(s.replace(a,b,n))
+M='/* RAWR */ '
+s=open(D+'/g_game.c',encoding='latin-1').read(); i=s.index('void G_BuildTiccmd (ticcmd_t* cmd, int maketic)'); j=s.index('    memset(cmd, 0, sizeof(ticcmd_t));',i); k=j+len('    memset(cmd, 0, sizeof(ticcmd_t));')
+s=s[:k]+'\n    '+M+'rd_BuildTiccmd(cmd); return;\n'+s[k:]; s=s.replace('#include "st_stuff.h"','#include "st_stuff.h"\n#include "../rawr/rd_game.h"',1); open(D+'/g_game.c','w',encoding='latin-1').write(s)
+sub('p_switch.c','    episode = 1;\n','    '+M+'switchlist[0] = -1; numswitches = 0; return;   // no switches in our levels\n    episode = 1;\n')
+sub('r_things.c','    for (i=0, psp=viewplayer->psprites;','    '+M+'return;                    // the camera is drawn by rd_DrawCamera\n    for (i=0, psp=viewplayer->psprites;')
+sub('d_main.c','    if (gamestate != wipegamestate)','    '+M+'wipegamestate = gamestate; // no screen melt\n    if (gamestate != wipegamestate)')
+sub('d_main.c','#include "st_stuff.h"','#include "st_stuff.h"\n#include "../rawr/rd_game.h"')
+sub('d_main.c','    \tR_RenderPlayerView (&players[displayplayer]);','    \t{ R_RenderPlayerView (&players[displayplayer]); rd_DrawCamera (); }')
+sub('i_system.c','    // Shutdown. Here might be other errors.','    { extern void rd_Fatal(const char *); rd_Fatal(msgbuf); }   '+M+'\n\n    // Shutdown. Here might be other errors.')
+sub('d_main.c','    DEH_printf("M_Init: Init miscellaneous info.\\n");','    rd_SetupInfo();\n    DEH_printf("M_Init: Init miscellaneous info.\\n");')
+sub('p_inter.c','    switch (target->type)\n    {\n      case MT_WOLFSS:','    '+M+'return;                    // dinosaurs drop nothing\n    switch (target->type)\n    {\n      case MT_WOLFSS:')
+sub('p_inter.c','int	maxammo[NUMAMMO] = {200, 50, 300, 50};','int	maxammo[NUMAMMO] = {99, 50, 300, 50};')
+sub('p_inter.c','int	clipammo[NUMAMMO] = {10, 4, 20, 1};','int	clipammo[NUMAMMO] = {8, 4, 20, 1};')
+s=open(D+'/s_sound.c',encoding='latin-1').read(); a='    // kill old sound\n    S_StopSound(origin);\n\n    // try to find a channel'; assert a in s
+s=s.replace(a,'    '+M+'rd_Sound(sfx_id, volume, sep); return;    // played by the app\n\n'+a,1).replace('#include "p_local.h"','#include "p_local.h"\n#include "../rawr/rd_game.h"',1); open(D+'/s_sound.c','w',encoding='latin-1').write(s)
+for a,b in {'GOTSTIM':'A small battery.','GOTMEDINEED':'A big battery, just in time!','GOTMEDIKIT':'A big battery!','GOTCLIP':'A roll of film!','GOTCLIPBOX':'A box of film!','GOTCHAINGUN':'A motor drive! Hold the shutter.','GOTSHOTGUN':'A wide lens! Catches the whole group.'}.items():
+    p=D+'/d_englsh.h'; s=open(p,encoding='latin-1').read(); s,n=re.subn(r'#define %s\t+".*"'%a,'#define %s\t"%s"'%(a,b),s); assert n==1,a; open(p,'w',encoding='latin-1').write(s)
+s=open(D+'/s_sound.c',encoding='latin-1').read(); i=s.index('{',s.index('void S_ChangeMusic(int musicnum, int looping)')); j=s.index('    if (musicnum',i)
+s=s[:j]+'    '+M+'return;    // no music yet\n'+s[j:]; open(D+'/s_sound.c','w',encoding='latin-1').write(s)
+import glob
+for f,a,b in(('r_plane.c',r'#define MAXVISPLANES\t128','#define MAXVISPLANES\t2048'),('r_defs.h',r'#define MAXDRAWSEGS\t\t256','#define MAXDRAWSEGS\t\t4096'),('r_things.h',r'#define MAXVISSPRITES  \t128','#define MAXVISSPRITES  \t1024'),('r_bsp.c',r'#define MAXSEGS\t\t32','#define MAXSEGS\t\t512'),('r_plane.c',r'#define MAXOPENINGS\tSCREENWIDTH\*64','#define MAXOPENINGS\tSCREENWIDTH*1024'),('deh_misc.h',r'#define DEH_DEFAULT_INITIAL_BULLETS\s+50','#define DEH_DEFAULT_INITIAL_BULLETS 24')):
+    s=open(f'{D}/{f}',encoding='latin-1').read(); s,n=re.subn(a,b.replace('\\','\\\\'),s); assert n==1,(f,a); open(f'{D}/{f}','w',encoding='latin-1').write(s)
+sub('r_segs.c','	    texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);','	    '+M+'if (angle >= FINEANGLES/2) angle = FINEANGLES/2 - 1;   // Doom read past the table here\n	    texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);')
+sub('p_enemy.c','    if (actor->info->meleestate\n','    if (actor->info->meleestate && !rd_Shy(actor)   '+M+'\n')
+sub('p_enemy.c','#include "p_local.h"','#include "p_local.h"\n#include "../rawr/rd_game.h"\nint rd_Shy(mobj_t *actor);')
