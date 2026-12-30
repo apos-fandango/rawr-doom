@@ -22,6 +22,8 @@ key 141; shot 12_all_cameras; adb shell input tap $((W/2)) $((H*95/100)); sleep 
 adb shell input tap $((W/14)) $((H*14/100)); sleep 1; shot 13_pause
 audio() { echo "== $1"; adb shell dumpsys audio | sed -n '/players:/,/ducked/p' | grep 'type:android.media.MediaPlayer\|type:android.media.SoundPool' | grep "u/pid:$U"; } >> shots/audio.txt
 U=$(adb shell pm list packages -U com.rawr.doom | sed 's/.*uid://')
+vol() { echo "$1: $(adb shell cmd media_session volume --stream 3 --get | grep 'volume is')"; } >> shots/audio.txt
+vol "volume before"; key 25 0; key 25 0; key 25 1; shot 13a_volume; vol "after 3x volume down"; sleep 4
 audio "paused, everything on"; tap 0 370 2; audio "playing, everything on"
 adb shell input tap $((W/14)) $((H*14/100)); sleep 1; tap -300 760; shot 13b_music_off; tap 0 370 2; audio "playing, music off"
 adb shell input tap $((W/14)) $((H*14/100)); sleep 1; tap -300 760; tap 300 760; shot 13c_sounds_off; tap 0 370 2; audio "playing, sounds off"

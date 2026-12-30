@@ -46,6 +46,7 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         sounds = Sounds(this, Progress(this).sound)
         texture = TextureView(this).also { it.surfaceTextureListener = this }
         scene = Scene(this)
@@ -62,10 +63,10 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
     override fun onDestroy() { sounds.release(); super.onDestroy() }
 
     override fun onKeyDown(code: Int, e: KeyEvent): Boolean {
-        if (code == KeyEvent.KEYCODE_CAMERA || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_UP) { if (e.repeatCount == 0) scene.shoot(); return true }
+        if (code == KeyEvent.KEYCODE_CAMERA) { if (e.repeatCount == 0) scene.shoot(); return true }
         return super.onKeyDown(code, e)
     }
-    override fun onKeyUp(code: Int, e: KeyEvent): Boolean = code == KeyEvent.KEYCODE_CAMERA || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_UP || super.onKeyUp(code, e)
+    override fun onKeyUp(code: Int, e: KeyEvent): Boolean = code == KeyEvent.KEYCODE_CAMERA || super.onKeyUp(code, e)
 
     // ------------------------------------------------------------ the phone's camera, preview only
     override fun onSurfaceTextureAvailable(s: SurfaceTexture, w: Int, h: Int) = open()

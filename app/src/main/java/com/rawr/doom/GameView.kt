@@ -55,7 +55,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     private val lock = Any()
     private var forward = 0f; private var side = 0f; private var turn = 0f
     @Volatile private var touchFocus = false; @Volatile private var touchHold = false
-    @Volatile private var keyFocus = false; @Volatile private var keyHold = false; @Volatile private var halfPress = false
+    @Volatile private var keyHold = false; @Volatile private var halfPress = false
     private val commands = ConcurrentLinkedQueue<() -> Unit>()
     private val state = IntArray(15)
     @Volatile private var camera = 2; @Volatile private var owned = 5; @Volatile private var phase = 0; @Volatile private var level = 1
@@ -118,7 +118,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
 
     private fun letGo() {
         synchronized(lock) { forward = 0f; side = 0f; turn = 0f }
-        fingers.clear(); touchFocus = false; touchHold = false; keyFocus = false; keyHold = false; halfPress = false; shutterDown = false
+        fingers.clear(); touchFocus = false; touchHold = false; keyHold = false; halfPress = false; shutterDown = false
         baseX = stickX; baseY = stickY; knobX = 0f; knobY = 0f
     }
 
@@ -134,7 +134,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
             if (!still || last < 0) {
                 val f: Float; val s: Float; val t: Float
                 synchronized(lock) { f = forward; s = side; t = turn; turn = 0f }
-                Engine.input(f, s, t, touchFocus || keyFocus || halfPress, touchHold || keyHold)
+                Engine.input(f, s, t, touchFocus || halfPress, touchHold || keyHold)
                 val step = Engine.step()
                 read(began)
                 while (true) { val p = Engine.sound(); if (p == 0) break; sounds.playPacked(p); if (p and 255 == Sounds.BUMP) buzz(70) }
@@ -185,6 +185,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     private fun paint(c: Canvas, pic: Bitmap) {
         c.drawColor(Color.BLACK)
         c.drawBitmap(pic, null, picture, pixels)
+        if (menu != Menu.NONE) { paintMenu(c); return }            // no controls behind a menu
         val small = h * .03f; val line = h * .005f
         ring(c, stickX, topY, smallR, dark, grey, line)
         p.color = light; val b = smallR * .13f; val bh = smallR * .42f
@@ -217,8 +218,8 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
             label(c, GOALS[level - 1], picture.centerX(), cy - h * .028f, h * .038f, light, a)
             label(c, if (grip) "Half press until it beeps, then full press. No frame = too far" else "Drag to turn. Hold to focus, let go when it beeps. No frame = too far", picture.centerX(), cy + h * .03f, h * .03f, sand, a)
         }
+        buttons = emptyList()
         if (picker) paintPicker(c)
-        paintMenu(c)
     }
 
     // the cameras, four and three
@@ -280,7 +281,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
             }
             Menu.SHEET -> {
                 sheet?.let { s ->
-                    val room = RectF(picture.left + h * .03f, h * .03f, picture.right - h * .03f, h * .83f); val k = min(room.width() / s.width, room.height() / s.height)
+                    val room = RectF(h * .15f, h * .03f, w - h * .15f, h * .83f); val k = min(room.width() / s.width, room.height() / s.height)
                     r1.set(x - s.width * k / 2, room.centerY() - s.height * k / 2, x + s.width * k / 2, room.centerY() + s.height * k / 2); c.drawBitmap(s, null, r1, smooth)
                 } ?: label(c, "Developing...", x, h * .45f, h * .05f, sand)
                 button(x - off, h * .915f, half, "Save to gallery", true) { saveSheet() }
@@ -387,15 +388,10 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
     /** The big button of the open menu: what the shutter does there. */
     private fun mainButton() { buttons.firstOrNull { it.main }?.act?.invoke() }
 
-    // ------------------------------------------------------------ volume keys and the Photography Kit grip
+    // ------------------------------------------------------------ the Photography Kit grip (the volume keys stay volume)
     fun key(code: Int, down: Boolean, e: KeyEvent): Boolean {
         val first = down && e.repeatCount == 0
         when (code) {
-            KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP -> {
-                if (menu != Menu.NONE) return false
-                if (mapOpen) { if (first) closeMap(); return true }
-                if (first) { keyFocus = true; keyHold = true } else if (!down) { keyHold = false; photo { keyFocus = false } }
-            }
             KeyEvent.KEYCODE_CAMERA -> {                                                   // full press
                 grip = true
                 if (mapOpen) { if (first) closeMap(); return true }
