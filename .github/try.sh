@@ -37,6 +37,9 @@ tap 300 915; tap 0 600 5; shot 26_city
 key 142 3; shot 27_city_won; key 4; key 4
 adb shell am force-stop com.rawr.doom; adb shell am start -W -n com.rawr.doom/.IntroActivity; sleep 5; shot 28_visitor; sleep 2; key 27 14; shot 29_start_again
 tap 0 630 5; shot 30_city_from_menu
+# someone who updates from the first builds, which remembered nothing: the lab must be open
+adb shell pm clear com.rawr.doom; adb install -r app/build/outputs/apk/debug/app-debug.apk; adb shell pm grant com.rawr.doom android.permission.CAMERA
+adb shell am start -W -n com.rawr.doom/.IntroActivity; sleep 7; key 27 14; shot 31_after_update
 adb logcat -d | grep -E 'RawrDoom|AndroidRuntime|DEBUG|com.rawr.doom' > shots/logcat.txt
 adb shell pidof com.rawr.doom && echo "still running" >> shots/logcat.txt
 true

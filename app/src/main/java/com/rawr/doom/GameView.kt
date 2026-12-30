@@ -155,7 +155,7 @@ class GameView(context: Context, private val quit: () -> Unit) : SurfaceView(con
         camera = state[4]; owned = state[5]; mapOpen = state[10] != 0; level = state[11].coerceIn(1, 3); battery = state[2]
         phase = if (now - fresh < 500) 0 else state[6]
         if (phase == 2 && menu == Menu.NONE) {
-            stars = 1 + (if (state[0] >= state[1]) 1 else 0) + (if (state[14] * 4 >= state[9] * 3) 1 else 0)
+            stars = 1 + (if (state[0] >= state[1]) 1 else 0) + (if (state[9] > 0 && state[14] * 4 >= state[9] * 3) 1 else 0)
             progress.finished(level, stars); menu = Menu.WON; post { letGo() }
         }
         if (phase == 1 && menu == Menu.NONE) { menu = Menu.DEAD; post { letGo() } }
