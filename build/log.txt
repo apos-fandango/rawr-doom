@@ -9,24 +9,24 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:buildCMakeRelease[arm64-v8a]
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugJniLibFolders
-> Task :app:mergeDebugNativeLibs
 > Task :app:mergeDebugArtProfile
+> Task :app:mergeDebugNativeLibs
 > Task :app:desugarDebugFileDependencies
 > Task :app:buildKotlinToolingMetadata
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :app:checkDebugAarMetadata
 > Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
 > Task :app:stripDebugDebugSymbols
 > Task :app:mergeDebugResources
 > Task :app:createDebugCompatibleScreenManifests
-> Task :app:extractDeepLinksDebug
 > Task :app:extractDebugNativeSymbolTables
+> Task :app:extractDeepLinksDebug
 > Task :app:parseDebugLocalResources
-> Task :app:processDebugMainManifest
 > Task :app:mergeDebugNativeDebugMetadata
+> Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
 > Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
@@ -43,34 +43,34 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:collectDebugDependencies
 > Task :app:sdkDebugDependencyData
 > Task :app:validateSigningDebug
-> Task :app:optimizeDebugResources
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
 > Task :app:mergeReleaseJniLibFolders
-> Task :app:checkReleaseDuplicateClasses
+> Task :app:optimizeDebugResources
 > Task :app:mergeReleaseNativeLibs
+> Task :app:checkReleaseDuplicateClasses
 > Task :app:checkReleaseAarMetadata
 > Task :app:stripReleaseDebugSymbols
 > Task :app:generateReleaseResValues
 > Task :app:mapReleaseSourceSetPaths
-> Task :app:extractReleaseNativeSymbolTables
 > Task :app:generateReleaseResources
+> Task :app:extractReleaseNativeSymbolTables
 > Task :app:mergeReleaseNativeDebugMetadata
-> Task :app:packageReleaseResources
-> Task :app:parseReleaseLocalResources
-> Task :app:createReleaseCompatibleScreenManifests
 > Task :app:mergeReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:parseReleaseLocalResources
 > Task :app:extractDeepLinksRelease
 > Task :app:processReleaseMainManifest
 > Task :app:processReleaseManifest
-> Task :app:javaPreCompileRelease
 > Task :app:processReleaseManifestForPackage
+> Task :app:javaPreCompileRelease
 > Task :app:desugarReleaseFileDependencies
 > Task :app:mergeReleaseStartupProfile
 > Task :app:processReleaseResources
-> Task :app:mergeExtDexRelease
-> Task :app:mergeReleaseArtProfile
 > Task :app:mergeExtDexDebug
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeExtDexRelease
 > Task :app:mergeReleaseShaders
 > Task :app:compileReleaseShaders NO-SOURCE
 > Task :app:generateReleaseAssets UP-TO-DATE
@@ -117,10 +117,10 @@ w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798723602200.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798724510222.json
 
-BUILD SUCCESSFUL in 52s
+BUILD SUCCESSFUL in 44s
 97 actionable tasks: 97 executed
--rw-r--r-- 1 runner runner 4570981 Dec 31 13:27 rawr-doom.apk
-2ab6dc4deb76eded1e29645792eb2348571a457673630f987e1f4c6884c47723  rawr-doom.apk
-bbca550b4a1da03db59b76f13906d098a78390b909950781240930aedcd3a01c  results/app-release-unsigned.apk
+-rw-r--r-- 1 runner runner 4570981 Dec 31 13:42 rawr-doom.apk
+df5de5149d8250d269502ee2cda0796b0add7af630c900fb869e035611e51b55  rawr-doom.apk
+9bbcf075b689bbf51417eb8f109ec9810d15fdf5db02e35f5aab87a7ad6c68fb  results/app-release-unsigned.apk
