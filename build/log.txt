@@ -9,25 +9,26 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:buildCMakeRelease[arm64-v8a]
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugJniLibFolders
-> Task :app:mergeDebugArtProfile
 > Task :app:mergeDebugNativeLibs
+> Task :app:mergeDebugArtProfile
 > Task :app:desugarDebugFileDependencies
-> Task :app:stripDebugDebugSymbols
 > Task :app:buildKotlinToolingMetadata
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :app:generateDebugResValues
 > Task :app:checkDebugAarMetadata
-> Task :app:extractDebugNativeSymbolTables
+> Task :app:generateDebugResValues
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
-> Task :app:mergeDebugNativeDebugMetadata
 > Task :app:packageDebugResources
+> Task :app:stripDebugDebugSymbols
 > Task :app:mergeDebugResources
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
+> Task :app:extractDebugNativeSymbolTables
 > Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
+> Task :app:mergeDebugNativeDebugMetadata
 > Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
 > Task :app:mergeDebugStartupProfile
 > Task :app:checkDebugDuplicateClasses
@@ -35,39 +36,91 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
-> Task :app:processDebugManifestForPackage
-> Task :app:compressDebugAssets
-> Task :app:extractDebugVersionControlInfo
-> Task :app:extractProguardFiles
 > Task :app:processDebugResources
+> Task :app:extractDebugVersionControlInfo
+> Task :app:compressDebugAssets
+> Task :app:extractProguardFiles
 > Task :app:collectDebugDependencies
 > Task :app:sdkDebugDependencyData
 > Task :app:validateSigningDebug
+> Task :app:optimizeDebugResources
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
-> Task :app:optimizeDebugResources
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseNativeLibs
+> Task :app:checkReleaseAarMetadata
+> Task :app:stripReleaseDebugSymbols
+> Task :app:generateReleaseResValues
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:generateReleaseResources
+> Task :app:mergeReleaseNativeDebugMetadata
+> Task :app:packageReleaseResources
+> Task :app:parseReleaseLocalResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:mergeReleaseResources
+> Task :app:extractDeepLinksRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease
+> Task :app:processReleaseManifestForPackage
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:processReleaseResources
+> Task :app:mergeExtDexRelease
+> Task :app:mergeReleaseArtProfile
 > Task :app:mergeExtDexDebug
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:optimizeReleaseResources
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:compressReleaseAssets
 
 > Task :app:compileDebugKotlin
+w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/GameActivity.kt:40:16 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
+
+> Task :app:compileReleaseKotlin
 w: file:///home/runner/work/rawr-doom/rawr-doom/app/src/main/java/com/rawr/doom/GameActivity.kt:40:16 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
 
 > Task :app:compileDebugJavaWithJavac NO-SOURCE
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
-> Task :app:generateDebugLintVitalReportModel
 > Task :app:mergeDexDebug
+> Task :app:generateDebugLintVitalReportModel
 > Task :app:compileDebugArtProfile
 > Task :app:processDebugJavaRes
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
 > Task :app:mergeDebugJavaResource
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:processReleaseJavaRes
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:mergeReleaseJavaResource
+> Task :app:lintVitalAnalyzeRelease
 > Task :app:lintVitalAnalyzeDebug
 > Task :app:lintVitalReportDebug
+> Task :app:lintVitalReportRelease
 > Task :app:lintVitalDebug
+> Task :app:lintVitalRelease
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798669891340.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798723602200.json
 
-BUILD SUCCESSFUL in 47s
-51 actionable tasks: 51 executed
--rw-r--r-- 1 runner runner 4547011 Dec 30 22:32 rawr-doom.apk
-1dea0bc064d93cb06e4ed629f4bb9afa0834ec640e6de56be118b1dfb919e345  rawr-doom.apk
+BUILD SUCCESSFUL in 52s
+97 actionable tasks: 97 executed
+-rw-r--r-- 1 runner runner 4570981 Dec 31 13:27 rawr-doom.apk
+2ab6dc4deb76eded1e29645792eb2348571a457673630f987e1f4c6884c47723  rawr-doom.apk
+bbca550b4a1da03db59b76f13906d098a78390b909950781240930aedcd3a01c  results/app-release-unsigned.apk
