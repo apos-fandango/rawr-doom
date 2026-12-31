@@ -12,8 +12,9 @@ android {
         applicationId = "com.rawr.doom"
         minSdk = 29
         targetSdk = 36
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.4.3"
+        versionCode = 1000
+        versionName = "1.0"
+        manifestPlaceholders["label"] = "Rawr Doom"
         // The phone build is arm64 only; the automatic check on GitHub's emulator adds -Pemulator.
         ndk { abiFilters += if (project.hasProperty("emulator")) listOf("x86_64") else listOf("arm64-v8a") }
         externalNativeBuild { cmake { arguments += "-DCMAKE_BUILD_TYPE=Release" } }
@@ -26,7 +27,15 @@ android {
         keyPassword = "android"
     }
     buildTypes {
-        debug { isDebuggable = project.hasProperty("emulator") }           // the automatic check has two test keys, see GameView.key
+        // Test builds are an app of their own beside the released one.
+        debug {
+            isDebuggable = project.hasProperty("emulator")           // the automatic check has two test keys, see GameView.key
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            manifestPlaceholders["label"] = "Rawr Doom test"
+        }
+        // Comes out unsigned: the release key is not on GitHub, see RELEASING.md.
+        release { isMinifyEnabled = false }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.31.6" } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

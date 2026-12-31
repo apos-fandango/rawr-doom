@@ -40,23 +40,24 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee build.log
+          ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace 2>&1 | tee build.log
           cp app/build/outputs/apk/debug/app-debug.apk rawr-doom.apk
           ls -l rawr-doom.apk | tee -a build.log; sha256sum rawr-doom.apk | tee -a build.log
+          mkdir results; cp app/build/outputs/apk/release/app-release-unsigned.apk results/; sha256sum results/*.apk | tee -a build.log
       - name: Publish the test release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete test --cleanup-tag --yes || true
           gh release create test rawr-doom.apk --prerelease --target "$GITHUB_SHA" --title "Rawr Doom test build" \
-            --notes "Test build of ${GITHUB_SHA::8}, may be broken. For arm64 phones with Android 10 or newer."
+            --notes "Test build of ${GITHUB_SHA::8}, may be broken. Installs beside the released game. For arm64 phones with Android 10 or newer."
       - name: Report
         if: always()
         env:
           PART: build
           GITHUB_TOKEN: ${{ github.token }}
           STATUS: ${{ job.status }}
-        run: sh .github/report.sh build.log
+        run: mkdir -p results; tail -n 400 build.log > results/log.txt; sh .github/report.sh results
 
   emulator:
     runs-on: ubuntu-24.04

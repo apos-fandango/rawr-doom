@@ -8,7 +8,7 @@
         android:appCategory="game"
         android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="Rawr Doom"
+        android:label="${label}"
         android:theme="@style/Game">
         <activity
             android:name=".IntroActivity"

@@ -4,7 +4,7 @@ A small Doom-engine game where you photograph dinosaurs instead of shooting. Mad
 
 Three levels (the jungle, the lab, the city), four species in nine colours, and seven cameras: phone, 0.5x wide, 1x, 5x telephoto, burst, flash gun and view camera.
 
-**Test build:** [rawr-doom.apk](https://github.com/apos-fandango/rawr-doom/releases/download/test/rawr-doom.apk) (arm64, Android 10 or newer)
+**Download:** [latest release](https://github.com/apos-fandango/rawr-doom/releases/latest) (for 64-bit ARM phones with Android 10 or newer). Newest changes, maybe broken: [test build](https://github.com/apos-fandango/rawr-doom/releases/tag/test), an app of its own beside it.
 
 ## Playing
 - The app opens on your camera. Two seconds later a dinosaur walks in; take his picture to start. The preview is only shown, nothing is saved or sent (the app has no internet permission). Only a contact sheet you choose to save goes to your gallery.
@@ -31,4 +31,4 @@ No data from Doom or Freedoom is included: all art, sounds and the levels are or
 - doomgeneric: ozkl
 - Map nodes built with zdbsp (Marisa Heit and contributors)
 
-Licence: GPL-2.0-or-later (see `LICENSE`). Not affiliated with id Software or the Rawr developers.
+Licence: GPL-2.0-or-later (see `LICENSE`). A fan-made hobby project, not affiliated with or endorsed by id Software, ZeniMax or the Rawr developers.

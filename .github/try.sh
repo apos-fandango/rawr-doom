@@ -4,10 +4,11 @@ mkdir -p shots
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 key() { adb shell input keyevent "$1"; sleep "${2:-1}"; }
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell pm grant com.rawr.doom android.permission.CAMERA
+adb shell pm grant com.rawr.doom.test android.permission.CAMERA
 adb shell settings put secure immersive_mode_confirmations confirmed   # hides a system message that takes the first tap
 adb logcat -c
-adb shell am start -W -n com.rawr.doom/.IntroActivity
+adb shell am start -W -n com.rawr.doom.test/com.rawr.doom.IntroActivity
+adb shell input tap 1000 2320; sleep 1; shot 00_about; adb shell input keyevent 4; sleep 1; adb shell am force-stop com.rawr.doom.test; adb shell am start -W -n com.rawr.doom.test/com.rawr.doom.IntroActivity
 sleep 3; shot 01_walk; sleep 1; shot 02_focus
 key 27 0; shot 03_photo; sleep 12; shot 05_jungle
 S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); H=${S%x*}; W=${S#*x}; echo "$W x $H"
@@ -22,7 +23,7 @@ adb shell input swipe $((W*93/100)) $((H*14/100)) $((W*93/100)) $((H*14/100)) 90
 key 141; shot 12_all_cameras; adb shell input tap $((W/2)) $((H*95/100)); sleep 1
 adb shell input tap $((W/14)) $((H*14/100)); sleep 1; shot 13_pause
 audio() { echo "== $1"; adb shell dumpsys audio | sed -n '/players:/,/ducked/p' | grep 'type:android.media.MediaPlayer\|type:android.media.SoundPool' | grep "u/pid:$U"; } >> shots/audio.txt
-U=$(adb shell pm list packages -U com.rawr.doom | sed 's/.*uid://')
+U=$(adb shell pm list packages -U com.rawr.doom.test | sed 's/.*uid://')
 vol() { echo "$1: $(adb shell cmd media_session volume --stream 3 --get | grep 'volume is')"; } >> shots/audio.txt
 vol "volume before"; key 25 0; key 25 0; key 25 1; shot 13a_volume; vol "after 3x volume down"; sleep 4
 audio "paused, everything on"; tap 0 370 2; audio "playing, everything on"
@@ -44,11 +45,11 @@ key 142 3; shot 22_lab_won; tap -300 750 3; shot 23_sheet; tap -300 915 1; shot 
 adb shell ls -l "/sdcard/Pictures/Rawr\ Doom/" > shots/saved.txt 2>&1; adb exec-out sh -c 'cat /sdcard/Pictures/Rawr\ Doom/*.png' > shots/25_saved_file.png
 tap 300 915; tap 0 600 5; shot 26_city
 key 142 3; shot 27_city_won; key 4; key 4
-adb shell am force-stop com.rawr.doom; adb shell am start -W -n com.rawr.doom/.IntroActivity; sleep 5; shot 28_visitor; sleep 2; key 27 14; shot 29_start_again
+adb shell am force-stop com.rawr.doom.test; adb shell am start -W -n com.rawr.doom.test/com.rawr.doom.IntroActivity; sleep 5; shot 28_visitor; sleep 2; key 27 14; shot 29_start_again
 tap 0 630 5; shot 30_city_from_menu
 # someone who updates from the first builds, which remembered nothing: the lab must be open
-adb shell pm clear com.rawr.doom; adb install -r app/build/outputs/apk/debug/app-debug.apk; adb shell pm grant com.rawr.doom android.permission.CAMERA
-adb shell am start -W -n com.rawr.doom/.IntroActivity; sleep 7; key 27 14; shot 31_after_update
+adb shell pm clear com.rawr.doom.test; adb install -r app/build/outputs/apk/debug/app-debug.apk; adb shell pm grant com.rawr.doom.test android.permission.CAMERA
+adb shell am start -W -n com.rawr.doom.test/com.rawr.doom.IntroActivity; sleep 7; key 27 14; shot 31_after_update
 adb logcat -d | grep -E 'RawrDoom|AndroidRuntime|DEBUG|com.rawr.doom' > shots/logcat.txt
-adb shell pidof com.rawr.doom && echo "still running" >> shots/logcat.txt
+adb shell pidof com.rawr.doom.test && echo "still running" >> shots/logcat.txt
 true

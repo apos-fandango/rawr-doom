@@ -3,6 +3,8 @@ package com.rawr.doom
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,15 +17,18 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
 import android.util.Size
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.Surface
 import android.view.TextureView
 import android.widget.FrameLayout
+import android.widget.TextView
 import java.io.File
 import kotlin.math.abs
 
@@ -43,7 +48,7 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
         texture = TextureView(this).also { it.surfaceTextureListener = this }
         val backdrop = BitmapFactory.decodeResource(resources, R.drawable.backdrop, BitmapFactory.Options().apply { inScaled = false })
         scene = DinoScene(this, sounds, ownShutter = true, backdrop = backdrop, grab = { it(if (scene.live) texture.getBitmap(330, 440) else null) }, play = ::play)
-        setContentView(FrameLayout(this).apply { setBackgroundColor(Color.BLACK); addView(texture); addView(scene) })
+        setContentView(FrameLayout(this).apply { setBackgroundColor(Color.BLACK); addView(texture); addView(scene); addView(aboutButton()) })
         scene.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ -> place((r - l).toFloat(), (b - t).toFloat()) }
         hideBars(window)
         val failed = File(filesDir, "last_error.txt")
@@ -61,6 +66,25 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
         return super.onKeyDown(code, e)
     }
     override fun onKeyUp(code: Int, e: KeyEvent): Boolean = code == KeyEvent.KEYCODE_CAMERA || super.onKeyUp(code, e)
+
+    // ------------------------------------------------------------ about: credits, licence, source
+    private fun aboutButton() = TextView(this).apply {
+        text = "About"; textSize = 14f; setTextColor(Color.rgb(200, 196, 188))
+        val p = (18 * resources.displayMetrics.density).toInt(); setPadding(p, p, p, p)
+        layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END)
+        setOnClickListener { about() }
+    }
+
+    private fun dialog() = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+
+    private fun about() {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        dialog().setTitle("Rawr Doom $version").setMessage(assets.open("about.txt").bufferedReader().use { it.readText() })
+            .setPositiveButton("Close", null)
+            .setNeutralButton("Licence") { _, _ -> dialog().setTitle("GNU General Public License").setMessage(assets.open("LICENSE.txt").bufferedReader().use { it.readText() }).setPositiveButton("Close", null).show() }
+            .setNegativeButton("Source code") { _, _ -> try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE))) } catch (e: ActivityNotFoundException) { Log.w(TAG, "no browser", e) } }
+            .show()
+    }
 
     // ------------------------------------------------------------ the phone's camera, preview only
     override fun onSurfaceTextureAvailable(s: SurfaceTexture, w: Int, h: Int) = open()
@@ -112,5 +136,5 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
         scene.place(picture, w / 2, (picture.bottom + h) / 2, w * .1f)
     }
 
-    private companion object { const val TAG = "RawrDoom" }
+    private companion object { const val TAG = "RawrDoom"; const val SOURCE = "https://github.com/apos-fandango/rawr-doom" }
 }
