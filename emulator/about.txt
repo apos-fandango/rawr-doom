@@ -1,0 +1,5 @@
+  mCurrentFocus=Window{168231e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mFocusedApp=ActivityRecord{70cd765 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+              android.view.TextureView{603e7fd V.ED..... ......ID 0,216-1080,1656}
+              com.rawr.doom.DinoScene{52eb268 V.ED..... ........ 0,0-1080,2400}
+              android.widget.TextView{3add681 VFED..C.. ........ 890,2163-1080,2306}

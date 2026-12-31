@@ -1,2 +1,2 @@
-total 160
--rwxrwx--- 1 u0_a178 media_rw 158388 2026-12-31 13:31 RawrDoom_Lab_20261231_133122.png
+total 92
+-rwxrwx--- 1 u0_a172 media_rw 87463 2026-12-31 13:47 RawrDoom_Lab_20261231_134700.png
