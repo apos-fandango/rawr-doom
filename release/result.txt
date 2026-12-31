@@ -6,8 +6,8 @@ Performing Streamed Install
 Success
     versionCode=1000 minSdk=29 targetSdk=36
     versionName=1.0
-    lastUpdateTime=2026-12-31 13:35:42
-      firstInstallTime=2026-12-31 13:34:58
+    lastUpdateTime=2026-12-31 13:51:40
+      firstInstallTime=2026-12-31 13:51:02
 fresh install, no camera permission:
 Success
 Performing Streamed Install
