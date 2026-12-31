@@ -49,7 +49,8 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
         val backdrop = BitmapFactory.decodeResource(resources, R.drawable.backdrop, BitmapFactory.Options().apply { inScaled = false })
         scene = DinoScene(this, sounds, ownShutter = true, backdrop = backdrop, grab = { it(if (scene.live) texture.getBitmap(330, 440) else null) }, play = ::play)
         setContentView(FrameLayout(this).apply { setBackgroundColor(Color.BLACK); addView(texture); addView(scene); addView(aboutButton()) })
-        scene.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ -> place((r - l).toFloat(), (b - t).toFloat()) }
+        // only when the size changes: place() itself asks for a layout
+        scene.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) place((r - l).toFloat(), (b - t).toFloat()) }
         hideBars(window)
         val failed = File(filesDir, "last_error.txt")
         if (failed.exists()) { scene.note = "The game stopped: " + failed.readText().trim().take(90); failed.delete() }
@@ -71,13 +72,14 @@ class IntroActivity : Activity(), TextureView.SurfaceTextureListener {
     private fun aboutButton() = TextView(this).apply {
         text = "About"; textSize = 14f; setTextColor(Color.rgb(200, 196, 188))
         val p = (18 * resources.displayMetrics.density).toInt(); setPadding(p, p, p, p)
-        layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END)
+        layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply { bottomMargin = 2 * p }      // clear of the system's swipe area
         setOnClickListener { about() }
     }
 
     private fun dialog() = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
 
     private fun about() {
+        Log.i(TAG, "about")
         val version = packageManager.getPackageInfo(packageName, 0).versionName
         dialog().setTitle("Rawr Doom $version").setMessage(assets.open("about.txt").bufferedReader().use { it.readText() })
             .setPositiveButton("Close", null)

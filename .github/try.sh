@@ -8,7 +8,9 @@ adb shell pm grant com.rawr.doom.test android.permission.CAMERA
 adb shell settings put secure immersive_mode_confirmations confirmed   # hides a system message that takes the first tap
 adb logcat -c
 adb shell am start -W -n com.rawr.doom.test/com.rawr.doom.IntroActivity
-adb shell input tap 1000 2320; sleep 1; shot 00_about; adb shell input keyevent 4; sleep 1; adb shell am force-stop com.rawr.doom.test; adb shell am start -W -n com.rawr.doom.test/com.rawr.doom.IntroActivity
+sleep 6; adb shell input tap 985 2240; sleep 4; shot 00_about; adb shell dumpsys window | grep -m2 -E 'mCurrentFocus|mFocusedApp' > shots/about.txt
+adb shell input tap 985 2240; sleep 3; shot 00b_second_tap; adb shell dumpsys activity top | grep -E 'TextView|DinoScene|TextureView' >> shots/about.txt; adb shell input keyevent 4; sleep 2; shot 00c_back
+adb shell am force-stop com.rawr.doom.test; adb shell am start -W -n com.rawr.doom.test/com.rawr.doom.IntroActivity
 sleep 3; shot 01_walk; sleep 1; shot 02_focus
 key 27 0; shot 03_photo; sleep 12; shot 05_jungle
 S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); H=${S%x*}; W=${S#*x}; echo "$W x $H"
