@@ -20,9 +20,9 @@ for s in 1080x1920:420 1600x2560:320 1440x3200:560; do
 done
 adb shell wm size reset; adb shell wm density reset; sleep 3; size
 echo "fresh install, no camera permission:" >> shots/result.txt; adb uninstall $P >> shots/result.txt; adb install signed/rawr-doom-1.0.apk >> shots/result.txt 2>&1
-start; sleep 2; shot 20_asks_for_camera; key 4 5; shot 21_without_camera
-adb shell input tap $((H*93/100)) $((W*98/100)); sleep 1; shot 22_about; key 4
-key 27 14; shot 23_game_without_camera
+start; sleep 3; shot 20_asks_for_camera; key 4 7; shot 21_without_camera
+adb shell input tap 985 2240; sleep 4; shot 22_about; adb shell input tap 160 2110; sleep 4; shot 22b_licence; key 4 3
+start; sleep 3; key 4 7; shot 22c_dinosaur_without_camera; key 27 14; shot 23_game_without_camera
 adb shell pidof $P && echo "still running" >> shots/result.txt
 adb logcat -d | grep -E 'RawrDoom|AndroidRuntime|FATAL|DEBUG' > shots/logcat.txt
 true
