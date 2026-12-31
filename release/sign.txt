@@ -1,0 +1,19 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Rawr Doom
+V3.0 Signer: certificate SHA-256 digest: bb837034e42b97cf12e4e9a276c047431b4b3365cf98bb988a317677d2e0c98d
+V3.0 Signer: certificate SHA-1 digest: fb49710899fa2d28e4fa70bd78a0b49a6f25177b
+V3.0 Signer: certificate MD5 digest: a053dd20bb37ff9601e4472b056b893f
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 4096
+V3.0 Signer: public key SHA-256 digest: 510db9b5507d19b7c712d7ced24cfe7dca91efde3808b3ea7de23adbda0bbcda
+V3.0 Signer: public key SHA-1 digest: 335979e56e4d8e56aea042cd0047422f61b8199a
+V3.0 Signer: public key MD5 digest: 8d1427726e959d3b925118ba1a837222
+Verification successful

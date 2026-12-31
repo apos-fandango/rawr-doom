@@ -1,0 +1,16 @@
+12-31 13:35:18.819  2883  3429 I RawrDoom: engine started
+12-31 13:35:18.860  2883  3429 I RawrDoom: game loop running
+12-31 13:36:03.769  4457  4930 I RawrDoom: engine started
+12-31 13:36:03.770  4457  4930 I RawrDoom: game loop running
+12-31 13:36:48.190  5487  5731 I RawrDoom: engine started
+12-31 13:36:48.198  5487  5731 I RawrDoom: game loop running
+12-31 13:37:10.291  5487  5970 I RawrDoom: game loop running
+12-31 13:37:20.240  1102  1102 I ContentCaptureHelper: Setting logging level to DEBUG
+12-31 13:37:30.036  6017  6260 I RawrDoom: engine started
+12-31 13:37:30.046  6017  6260 I RawrDoom: game loop running
+12-31 13:37:53.967  6017  6418 I RawrDoom: game loop running
+12-31 13:37:58.573  1102  1102 I ContentCaptureHelper: Setting logging level to DEBUG
+12-31 13:38:15.811  6453  6632 I RawrDoom: engine started
+12-31 13:38:15.817  6453  6632 I RawrDoom: game loop running
+12-31 13:38:39.178  6453  6873 I RawrDoom: game loop running
+12-31 13:38:42.700  1102  1102 I ContentCaptureHelper: Setting logging level to DEBUG
